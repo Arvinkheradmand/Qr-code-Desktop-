@@ -2550,8 +2550,9 @@ class QRStudio(QMainWindow):
         self.settings.setValue("history", self._history)
 
     def _show_history(self):
+        tr = lambda value: PERSIAN_UI.get(value, value) if self._language == "fa" else value
         dialog = QDialog(self)
-        dialog.setWindowTitle(self._tr("Saved QR codes"))
+        dialog.setWindowTitle(tr("Saved QR codes"))
         dialog.setMinimumSize(520, 430)
         dialog.setLayoutDirection(
             Qt.LayoutDirection.RightToLeft if self._language == "fa"
@@ -2562,10 +2563,10 @@ class QRStudio(QMainWindow):
         root.setContentsMargins(22, 22, 22, 22)
         root.setSpacing(14)
 
-        heading = QLabel(self._tr("Saved QR codes"))
+        heading = QLabel(tr("Saved QR codes"))
         heading.setObjectName("historyHeading")
         heading.setFont(app_font(15, QFont.Weight.Bold))
-        description = QLabel(self._tr("Select an item to load it into the editor."))
+        description = QLabel(tr("Select an item to load it into the editor."))
         description.setWordWrap(True)
         listing = QListWidget()
         listing.setObjectName("historyList")
@@ -2582,10 +2583,10 @@ class QRStudio(QMainWindow):
             listing.setCurrentRow(0)
 
         buttons = QHBoxLayout()
-        load_btn = QPushButton(self._tr("Load selected"))
-        delete_btn = QPushButton(self._tr("Delete selected"))
-        clear_btn = QPushButton(self._tr("Delete all"))
-        close_btn = QPushButton(self._tr("Close"))
+        load_btn = QPushButton(tr("Load selected"))
+        delete_btn = QPushButton(tr("Delete selected"))
+        clear_btn = QPushButton(tr("Delete all"))
+        close_btn = QPushButton(tr("Close"))
         load_btn.setObjectName("historyLoadButton")
         delete_btn.setObjectName("historyDeleteButton")
         clear_btn.setObjectName("historyClearButton")
@@ -2651,10 +2652,10 @@ class QRStudio(QMainWindow):
                 return
             confirm = QMessageBox(dialog)
             confirm.setIcon(QMessageBox.Icon.Warning)
-            confirm.setWindowTitle(self._tr("Confirm deletion"))
-            confirm.setText(self._tr("Delete selected history items?"))
-            yes = confirm.addButton(self._tr("Delete selected"), QMessageBox.ButtonRole.AcceptRole)
-            confirm.addButton(self._tr("Cancel"), QMessageBox.ButtonRole.RejectRole)
+            confirm.setWindowTitle(tr("Confirm deletion"))
+            confirm.setText(tr("Delete selected history items?"))
+            yes = confirm.addButton(tr("Delete selected"), QMessageBox.ButtonRole.AcceptRole)
+            confirm.addButton(tr("Cancel"), QMessageBox.ButtonRole.RejectRole)
             confirm.exec()
             if confirm.clickedButton() is not yes:
                 return
@@ -2669,10 +2670,10 @@ class QRStudio(QMainWindow):
                 return
             confirm = QMessageBox(dialog)
             confirm.setIcon(QMessageBox.Icon.Warning)
-            confirm.setWindowTitle(self._tr("Confirm deletion"))
-            confirm.setText(self._tr("Delete all history items? This cannot be undone."))
-            yes = confirm.addButton(self._tr("Delete all"), QMessageBox.ButtonRole.DestructiveRole)
-            confirm.addButton(self._tr("Cancel"), QMessageBox.ButtonRole.RejectRole)
+            confirm.setWindowTitle(tr("Confirm deletion"))
+            confirm.setText(tr("Delete all history items? This cannot be undone."))
+            yes = confirm.addButton(tr("Delete all"), QMessageBox.ButtonRole.DestructiveRole)
+            confirm.addButton(tr("Cancel"), QMessageBox.ButtonRole.RejectRole)
             confirm.exec()
             if confirm.clickedButton() is not yes:
                 return
