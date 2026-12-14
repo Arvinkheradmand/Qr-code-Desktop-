@@ -1,0 +1,40 @@
+from PyQt6.QtWidgets import QApplication
+from qr_studio_color_matched import QRStudio
+
+def test_main_window_starts_and_closes():
+    app=QApplication.instance() or QApplication([])
+    window=QRStudio(); window.show(); app.processEvents()
+    assert window.windowTitle().startswith("Clay QR Studio")
+    assert window.scanner_btn.text() in ("اسکن QR", "Scan QR")
+    assert window.history_btn.text() in ("تاریخچه", "History")
+    assert window.layoutDirection().name in ("RightToLeft", "LeftToRight")
+    assert window.language_combo.currentText() == "فارسی"
+    window.close(); app.processEvents()
+
+
+def test_scanner_and_heavy_document_modules_are_lazy_on_startup():
+    import os
+    import subprocess
+    import sys
+    root = __import__("pathlib").Path(__file__).parents[1]
+    code = (
+        "import sys, qr_studio_color_matched; "
+        "assert 'scanner' not in sys.modules; "
+        "assert 'cv2' not in sys.modules; "
+        "assert 'reportlab' not in sys.modules"
+    )
+    env = os.environ.copy()
+    env["QT_QPA_PLATFORM"] = "offscreen"
+    subprocess.run([sys.executable, "-c", code], cwd=root, env=env, check=True)
+
+def test_scanner_opens_inside_main_window_without_a_dialog():
+    from PyQt6.QtWidgets import QWidget
+    app=QApplication.instance() or QApplication([])
+    window=QRStudio()
+    window._open_scanner()
+    assert isinstance(window.scanner_panel, QWidget)
+    assert window._stack.currentWidget() is window.scanner_panel
+    window._show_generator()
+    assert window._stack.currentWidget() is window.page
+    window.close()
+    app.processEvents()

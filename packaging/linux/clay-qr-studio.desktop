@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Clay QR Studio
+Comment=Create, customize, export and scan QR codes
+Exec=clay-qr-studio
+Icon=clay-qr-studio
+Terminal=false
+Categories=Graphics;
+StartupNotify=true

@@ -1,0 +1,191 @@
+# Version 1.2.0: Python-only source, resource-safe SVG parsing and final regression suite.
+name: Clay QR Studio · Stable optimized Python desktop builds
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/python-build.yml'
+    tags: ['v*']
+concurrency:
+  group: clay-qr-python-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  build:
+    name: Build ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2022, label: Windows x64, platform: windows }
+          - { os: ubuntu-22.04, label: Linux x86_64, platform: linux-x64 }
+          - { os: ubuntu-24.04-arm, label: Linux ARM64, platform: linux-arm64 }
+          - { os: macos-15-intel, label: macOS Intel, platform: macos-intel }
+          - { os: macos-15, label: macOS Apple Silicon, platform: macos-arm64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Install Linux system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgl1 libegl1 libxkbcommon-x11-0 libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 libxcb-xinerama0 libxcb-xfixes0 libx11-xcb1 libxcb-shape0 libxcb-shm0 libxcb-sync1 libxcb-xkb1 libfontconfig1 libdbus-1-3 ruby ruby-dev build-essential desktop-file-utils rpm
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-dev.txt
+      - name: Compile Python sources
+        run: python -m compileall -q qr_studio_color_matched.py scanner.py safe_files.py tests scripts
+      - name: Run tests
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest -q
+      - name: Generate application icons
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python scripts/generate_icons.py
+      - name: Build Windows app and installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --windowed --onedir --name ClayQRStudio --icon assets/clay-qr-studio.ico --add-data "assets;assets" --hidden-import PyQt6.QtSvg --hidden-import scanner --hidden-import safe_files --hidden-import fitz --hidden-import reportlab.pdfgen.canvas --collect-binaries cv2 qr_studio_color_matched.py
+          $env:QT_QPA_PLATFORM = "offscreen"
+          & "dist/ClayQRStudio/ClayQRStudio.exe" --smoke-test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "dist/ClayQRStudio/ClayQRStudio.exe" --bundle-test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          choco install innosetup --yes --no-progress
+          & "C:/Program Files (x86)/Inno Setup 6/ISCC.exe" "packaging/windows/ClayQRStudio.iss"
+          New-Item -ItemType Directory -Force -Path artifacts, dist-installer | Out-Null
+          Copy-Item "dist-installer/Clay-QR-Studio-Setup-x64.exe" artifacts/
+          Compress-Archive -Path "dist/ClayQRStudio/*" -DestinationPath "artifacts/Clay-QR-Studio-portable-Windows-x64.zip"
+      - name: Build Linux application and packages
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          pyinstaller --noconfirm --clean --windowed --onedir --name ClayQRStudio --add-data "assets:assets" --hidden-import PyQt6.QtSvg --hidden-import scanner --hidden-import safe_files --hidden-import fitz --hidden-import reportlab.pdfgen.canvas --collect-binaries cv2 qr_studio_color_matched.py
+          QT_QPA_PLATFORM=offscreen ./dist/ClayQRStudio/ClayQRStudio --smoke-test
+          QT_QPA_PLATFORM=offscreen ./dist/ClayQRStudio/ClayQRStudio --bundle-test
+          mkdir -p artifacts package-root/usr/lib/clay-qr-studio package-root/usr/bin package-root/usr/share/applications package-root/usr/share/icons/hicolor/scalable/apps
+          cp -a dist/ClayQRStudio/. package-root/usr/lib/clay-qr-studio/
+          printf '#!/bin/sh\nexec /usr/lib/clay-qr-studio/ClayQRStudio "$@"\n' > package-root/usr/bin/clay-qr-studio
+          chmod 755 package-root/usr/bin/clay-qr-studio
+          cp packaging/linux/clay-qr-studio.desktop package-root/usr/share/applications/
+          cp assets/clay-qr-studio.svg package-root/usr/share/icons/hicolor/scalable/apps/clay-qr-studio.svg
+          sudo gem install --no-document fpm
+          if [[ "${{ matrix.platform }}" == "linux-arm64" ]]; then DEB_ARCH=arm64; RPM_ARCH=aarch64; else DEB_ARCH=amd64; RPM_ARCH=x86_64; fi
+          fpm -s dir -t deb -n clay-qr-studio -v 1.2.0 --architecture "$DEB_ARCH" --description "Clay QR Studio desktop QR generator and scanner" -p "artifacts/clay-qr-studio-$DEB_ARCH.deb" -C package-root .
+          fpm -s dir -t rpm -n clay-qr-studio -v 1.2.0 --architecture "$RPM_ARCH" --description "Clay QR Studio desktop QR generator and scanner" -p "artifacts/clay-qr-studio-$RPM_ARCH.rpm" -C package-root .
+          tar -czf "artifacts/clay-qr-studio-$DEB_ARCH.tar.gz" -C package-root .
+      - name: Build Linux AppImage (x86_64)
+        if: matrix.platform == 'linux-x64'
+        shell: bash
+        run: |
+          mkdir -p AppDir/usr/lib/clay-qr-studio AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/scalable/apps
+          cp -a dist/ClayQRStudio/. AppDir/usr/lib/clay-qr-studio/
+          cp assets/clay-qr-studio.svg AppDir/usr/share/icons/hicolor/scalable/apps/clay-qr-studio.svg
+          cp assets/clay-qr-studio.svg AppDir/clay-qr-studio.svg
+          cp packaging/linux/clay-qr-studio.desktop AppDir/usr/share/applications/
+          sed 's/^Exec=clay-qr-studio$/Exec=AppRun/' packaging/linux/clay-qr-studio.desktop > AppDir/clay-qr-studio.desktop
+          printf '#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\nexec "$HERE/usr/lib/clay-qr-studio/ClayQRStudio" "$@"\n' > AppDir/AppRun
+          chmod +x AppDir/AppRun
+          wget -q https://github.com/AppImage/AppImageKit/releases/download/continuous/appimagetool-x86_64.AppImage -O appimagetool
+          chmod +x appimagetool
+          APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64 ./appimagetool AppDir "artifacts/Clay-QR-Studio-x86_64.AppImage"
+      - name: Build macOS app and disk image
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          pyinstaller --noconfirm --clean --windowed --onedir --name ClayQRStudio --icon assets/clay-qr-studio.icns --add-data "assets:assets" --osx-bundle-identifier app.clayqr.studio --hidden-import PyQt6.QtSvg --hidden-import scanner --hidden-import safe_files --hidden-import fitz --hidden-import reportlab.pdfgen.canvas --collect-binaries cv2 qr_studio_color_matched.py
+          APP="dist/ClayQRStudio.app"
+          QT_QPA_PLATFORM=offscreen "$APP/Contents/MacOS/ClayQRStudio" --smoke-test
+          QT_QPA_PLATFORM=offscreen "$APP/Contents/MacOS/ClayQRStudio" --bundle-test
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Clay QR Studio uses the camera to scan QR codes.'" "$APP/Contents/Info.plist" || true
+          mkdir -p artifacts
+          hdiutil create -volname "Clay QR Studio" -srcfolder "$APP" -ov -format UDZO "artifacts/Clay-QR-Studio-${{ matrix.platform }}.dmg"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" "artifacts/Clay-QR-Studio-${{ matrix.platform }}.zip"
+      - name: Upload Windows installer
+        if: matrix.platform == 'windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: clay-qr-studio-windows-installer
+          path: artifacts/Clay-QR-Studio-Setup-x64.exe
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload Windows portable ZIP
+        if: matrix.platform == 'windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: clay-qr-studio-windows-portable
+          path: artifacts/Clay-QR-Studio-portable-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload Linux DEB
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: clay-qr-studio-${{ matrix.platform }}-deb
+          path: artifacts/*.deb
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload Linux RPM
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: clay-qr-studio-${{ matrix.platform }}-rpm
+          path: artifacts/*.rpm
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload Linux TAR.GZ
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: clay-qr-studio-${{ matrix.platform }}-tar-gz
+          path: artifacts/*.tar.gz
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload Linux AppImage
+        if: matrix.platform == 'linux-x64'
+        uses: actions/upload-artifact@v4
+        with:
+          name: clay-qr-studio-linux-x64-appimage
+          path: artifacts/*.AppImage
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload macOS DMG
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: clay-qr-studio-${{ matrix.platform }}-dmg
+          path: artifacts/*.dmg
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload macOS ZIP
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: clay-qr-studio-${{ matrix.platform }}-zip
+          path: artifacts/*.zip
+          if-no-files-found: error
+          retention-days: 30
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: release-assets/*

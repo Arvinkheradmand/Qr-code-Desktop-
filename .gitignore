@@ -1,0 +1,12 @@
+__pycache__/
+.pytest_cache/
+.venv/
+build/
+dist/
+dist-installer/
+*.spec
+*.dmg
+*.AppImage
+*.deb
+*.rpm
+*.zip
