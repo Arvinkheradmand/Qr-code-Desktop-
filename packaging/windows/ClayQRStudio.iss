@@ -1,5 +1,5 @@
 #define MyAppName "Clay QR Studio"
-#define MyAppVersion "1.2.0"
+#define MyAppVersion "1.3.0"
 #define MyAppExeName "ClayQRStudio.exe"
 [Setup]
 AppId={{B1E3BFA4-3C2E-4D0A-9C87-3C4BCA5E1091}
