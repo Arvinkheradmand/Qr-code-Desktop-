@@ -1582,8 +1582,7 @@ class MediaPicker(QWidget):
                    " (*.mp4 *.mov *.mkv *.avi *.webm *.m4v *.wmv *.flv);;" +
                    ("همهٔ فایل‌ها" if self._app_language() == "fa" else "All files") + " (*)")
             title = "انتخاب ویدئو" if self._app_language() == "fa" else "Choose video"
-        path, _ = QFileDialog.getOpenFileName(
-            self, title, "", flt, options=QFileDialog.Option.DontUseNativeDialog)
+        path, _ = localized_file_dialog(self, self._app_language(), title, "", flt, mode="open")
         if not path:
             return
         self.path = path
