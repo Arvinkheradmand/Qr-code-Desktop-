@@ -165,3 +165,37 @@ def test_history_dialog_uses_english_controls_when_english_is_selected(monkeypat
     window.close()
     captured["dialog"].close()
     app.processEvents()
+
+
+def test_history_manager_deletes_selected_and_all_items(monkeypatch):
+    from PyQt6.QtWidgets import QDialog, QMessageBox, QPushButton, QListWidget
+    captured = {}
+    def dialog_exec(dialog):
+        captured["dialog"] = dialog
+        return 0
+    def message_exec(box):
+        target = "حذف مورد انتخاب‌شده" if box.text() == "موارد انتخاب‌شده از تاریخچه حذف شوند؟" else "حذف همه"
+        for button in box.buttons():
+            if button.text() == target:
+                button.click()
+                break
+        return 0
+    monkeypatch.setattr(QDialog, "exec", dialog_exec)
+    monkeypatch.setattr(QMessageBox, "exec", message_exec)
+    app=QApplication.instance() or QApplication([])
+    window=QRStudio()
+    window._history=["payload-one","payload-two","payload-three"]
+    window._apply_language("fa")
+    window._show_history()
+    dialog=captured["dialog"]
+    listing=dialog.findChild(QListWidget,"historyList")
+    listing.item(0).setSelected(True)
+    dialog.findChild(QPushButton,"historyDeleteButton").click()
+    assert window._history == ["payload-two","payload-three"]
+    assert window.settings.value("history", [], type=list) == ["payload-two","payload-three"]
+    dialog.findChild(QPushButton,"historyClearButton").click()
+    assert window._history == []
+    assert window.settings.value("history", ["unexpected"], type=list) == []
+    window.close()
+    dialog.close()
+    app.processEvents()
