@@ -50,6 +50,7 @@ from PyQt6.QtWidgets import (
     QLineEdit, QPlainTextEdit, QPushButton, QComboBox, QFileDialog, QFrame,
     QSizePolicy, QScrollArea, QGridLayout, QColorDialog, QMessageBox,
     QProgressBar, QProgressDialog, QInputDialog, QStackedWidget, QTabWidget,
+    QDialog, QListWidget, QListWidgetItem, QAbstractItemView,
 )
 
 import qrcode
@@ -338,6 +339,34 @@ PERSIAN_UI = {
     "OK": "تأیید",
     "Custom logo rejected": "لوگوی سفارشی پذیرفته نشد",
     "Save QR code": "ذخیرهٔ کد QR",
+    "History": "تاریخچه",
+    "Recent QR history": "تاریخچهٔ کدهای QR",
+    "Choose an item:": "یک مورد را انتخاب کنید:",
+    "No generated QR codes have been saved yet.": "هنوز هیچ کد QR ساخته‌شده‌ای ذخیره نشده است.",
+    "Saved QR codes": "کدهای QR ذخیره‌شده",
+    "Select an item to load it into the editor.": "یک مورد را برای بارگذاری در ویرایشگر انتخاب کنید.",
+    "Load selected": "بارگذاری مورد انتخاب‌شده",
+    "Delete selected": "حذف مورد انتخاب‌شده",
+    "Delete all": "حذف همه",
+    "Close": "بستن",
+    "No history items selected.": "هیچ موردی انتخاب نشده است.",
+    "Delete selected history items?": "موارد انتخاب‌شده از تاریخچه حذف شوند؟",
+    "Delete all history items? This cannot be undone.": "همهٔ موارد تاریخچه حذف شوند؟ این کار برگشت‌پذیر نیست.",
+    "Confirm deletion": "تأیید حذف",
+    "History cleared.": "تاریخچه پاک شد.",
+    "History item deleted.": "مورد از تاریخچه حذف شد.",
+    "Nothing to copy": "چیزی برای کپی وجود ندارد",
+    "Enter some content first.": "ابتدا مقداری محتوا وارد کنید.",
+    "Nothing to export": "چیزی برای خروجی گرفتن وجود ندارد.",
+    "Export failed": "خروجی گرفتن ناموفق بود",
+    "Sharing failed": "اشتراک‌گذاری ناموفق بود",
+    "Upload failed": "بارگذاری ناموفق بود",
+    "Upload file?": "بارگذاری فایل؟",
+    "This uploads the file to catbox.moe. Anyone who has the link will be able to open it.\\n\\nContinue?": "این کار فایل را در catbox.moe بارگذاری می‌کند. هرکسی که پیوند را داشته باشد می‌تواند آن را باز کند.\\n\\nادامه می‌دهید؟",
+    "File too large": "حجم فایل بیش از حد مجاز است",
+    "Save QR code": "ذخیرهٔ کد QR",
+    "SVG files (*.svg)": "فایل‌های SVG (*.svg)",
+    "All files (*)": "همهٔ فایل‌ها (*)",
 }
 
 
@@ -2521,17 +2550,143 @@ class QRStudio(QMainWindow):
         self.settings.setValue("history", self._history)
 
     def _show_history(self):
-        if not self._history:
-            QMessageBox.information(self, "History", "No generated QR codes have been saved yet.")
-            return
-        labels = [f"{i + 1}. " + item.replace("\\n", " ").replace("\\r", " ")[:90]
-                  for i, item in enumerate(self._history)]
-        chosen, ok = QInputDialog.getItem(self, "Recent QR history", "Choose an item:", labels, 0, False)
-        if ok and chosen:
-            index = labels.index(chosen)
+        dialog = QDialog(self)
+        dialog.setWindowTitle(self._tr("Saved QR codes"))
+        dialog.setMinimumSize(520, 430)
+        dialog.setLayoutDirection(
+            Qt.LayoutDirection.RightToLeft if self._language == "fa"
+            else Qt.LayoutDirection.LeftToRight
+        )
+        dialog.setObjectName("historyDialog")
+        root = QVBoxLayout(dialog)
+        root.setContentsMargins(22, 22, 22, 22)
+        root.setSpacing(14)
+
+        heading = QLabel(self._tr("Saved QR codes"))
+        heading.setObjectName("historyHeading")
+        heading.setFont(app_font(15, QFont.Weight.Bold))
+        description = QLabel(self._tr("Select an item to load it into the editor."))
+        description.setWordWrap(True)
+        listing = QListWidget()
+        listing.setObjectName("historyList")
+        listing.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+        listing.setAlternatingRowColors(False)
+        listing.setSpacing(5)
+        for payload in self._history:
+            preview = payload.replace("\\n", " ").replace("\\r", " ").strip()
+            item = QListWidgetItem(preview[:120] + ("…" if len(preview) > 120 else ""))
+            item.setData(Qt.ItemDataRole.UserRole, payload)
+            item.setToolTip(payload)
+            listing.addItem(item)
+        if listing.count():
+            listing.setCurrentRow(0)
+
+        buttons = QHBoxLayout()
+        load_btn = QPushButton(self._tr("Load selected"))
+        delete_btn = QPushButton(self._tr("Delete selected"))
+        clear_btn = QPushButton(self._tr("Delete all"))
+        close_btn = QPushButton(self._tr("Close"))
+        load_btn.setObjectName("historyLoadButton")
+        delete_btn.setObjectName("historyDeleteButton")
+        clear_btn.setObjectName("historyClearButton")
+        close_btn.setObjectName("historyCloseButton")
+        buttons.addWidget(load_btn)
+        buttons.addWidget(delete_btn)
+        buttons.addWidget(clear_btn)
+        buttons.addStretch(1)
+        buttons.addWidget(close_btn)
+        root.addWidget(heading)
+        root.addWidget(description)
+        root.addWidget(listing, 1)
+        root.addLayout(buttons)
+        dialog.setStyleSheet("""
+            QDialog#historyDialog { background: #e9f4fb; color: #343052; }
+            QLabel { color: #343052; }
+            QListWidget#historyList {
+                background: rgba(255,255,255,190); color: #343052;
+                border: 1px solid #d5d9ef; border-radius: 18px;
+                padding: 10px; outline: 0;
+            }
+            QListWidget#historyList::item {
+                background: #f5f7ff; border: 1px solid #e0e3f3;
+                border-radius: 11px; padding: 10px; min-height: 28px;
+            }
+            QListWidget#historyList::item:selected {
+                background: #d7eff7; border-color: #9dcfe0; color: #252344;
+            }
+            QPushButton {
+                background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #ffffff, stop:1 #e5e9fb);
+                color: #343052; border: 1px solid #d2d7ee;
+                border-radius: 13px; padding: 9px 13px; min-height: 22px;
+            }
+            QPushButton:hover { background: #dceef8; border-color: #a9ccdf; }
+            QPushButton#historyDeleteButton { background: #fff0f1; border-color: #f0cbd0; }
+            QPushButton#historyClearButton { background: #fce8ed; border-color: #e9bfc8; }
+        """)
+
+        def refresh():
+            listing.clear()
+            for payload in self._history:
+                preview = payload.replace("\\n", " ").replace("\\r", " ").strip()
+                item = QListWidgetItem(preview[:120] + ("…" if len(preview) > 120 else ""))
+                item.setData(Qt.ItemDataRole.UserRole, payload)
+                item.setToolTip(payload)
+                listing.addItem(item)
+            if listing.count():
+                listing.setCurrentRow(0)
+
+        def load_selected():
+            selected = listing.selectedItems()
+            if not selected:
+                return
+            payload = selected[0].data(Qt.ItemDataRole.UserRole)
             self.type_combo.setCurrentText("Text (unlimited)")
             if self.text_editor is not None:
-                self.text_editor.setPlainText(self._history[index])
+                self.text_editor.setPlainText(payload)
+            dialog.accept()
+
+        def delete_selected():
+            selected = listing.selectedItems()
+            if not selected:
+                return
+            confirm = QMessageBox(dialog)
+            confirm.setIcon(QMessageBox.Icon.Warning)
+            confirm.setWindowTitle(self._tr("Confirm deletion"))
+            confirm.setText(self._tr("Delete selected history items?"))
+            yes = confirm.addButton(self._tr("Delete selected"), QMessageBox.ButtonRole.AcceptRole)
+            confirm.addButton(self._tr("Cancel"), QMessageBox.ButtonRole.RejectRole)
+            confirm.exec()
+            if confirm.clickedButton() is not yes:
+                return
+            removed = {item.data(Qt.ItemDataRole.UserRole) for item in selected}
+            self._history = [value for value in self._history if value not in removed]
+            self.settings.setValue("history", self._history)
+            self.settings.sync()
+            refresh()
+
+        def delete_all():
+            if not self._history:
+                return
+            confirm = QMessageBox(dialog)
+            confirm.setIcon(QMessageBox.Icon.Warning)
+            confirm.setWindowTitle(self._tr("Confirm deletion"))
+            confirm.setText(self._tr("Delete all history items? This cannot be undone."))
+            yes = confirm.addButton(self._tr("Delete all"), QMessageBox.ButtonRole.DestructiveRole)
+            confirm.addButton(self._tr("Cancel"), QMessageBox.ButtonRole.RejectRole)
+            confirm.exec()
+            if confirm.clickedButton() is not yes:
+                return
+            self._history.clear()
+            self.settings.setValue("history", [])
+            self.settings.sync()
+            refresh()
+
+        load_btn.clicked.connect(load_selected)
+        delete_btn.clicked.connect(delete_selected)
+        clear_btn.clicked.connect(delete_all)
+        close_btn.clicked.connect(dialog.reject)
+        listing.itemDoubleClicked.connect(lambda _item: load_selected())
+        dialog.exec()
 
     def _on_logo_changed(self, name):
         if name == "Custom SVG":
