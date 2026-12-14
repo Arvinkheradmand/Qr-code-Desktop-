@@ -2537,11 +2537,16 @@ def main():
     app = QApplication([sys.argv[0]])
     app.setStyle("Fusion")
     font_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "fonts")
-    font_path = os.path.join(font_dir, "Vazirmatn-Regular.ttf")
-    if not os.path.isfile(font_path):
-        font_path = os.path.join(font_dir, "NotoSansArabic.ttf")
-    if os.path.isfile(font_path):
-        QFontDatabase.addApplicationFont(font_path)
+    vazirmatn_files = ("Vazirmatn-Regular.ttf", "Vazirmatn-SemiBold.ttf", "Vazirmatn-Bold.ttf")
+    loaded_vazirmatn = False
+    for filename in vazirmatn_files:
+        font_path = os.path.join(font_dir, filename)
+        if os.path.isfile(font_path):
+            loaded_vazirmatn = QFontDatabase.addApplicationFont(font_path) >= 0 or loaded_vazirmatn
+    if not loaded_vazirmatn:
+        fallback_path = os.path.join(font_dir, "NotoSansArabic.ttf")
+        if os.path.isfile(fallback_path):
+            QFontDatabase.addApplicationFont(fallback_path)
     app.setPalette(light_palette())
     app.setFont(app_font(10))
     app.setStyleSheet(build_qss())
