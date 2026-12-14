@@ -260,3 +260,44 @@ def test_all_static_section_and_action_labels_have_persian_translations():
     assert "سازنده" in window.windowTitle()
     window.close()
     app.processEvents()
+
+
+def test_preset_grid_reflows_for_narrow_and_wide_windows():
+    app=QApplication.instance() or QApplication([])
+    window=QRStudio()
+    window.resize(430, 760)
+    window._apply_layout()
+    assert window._mode == "stacked"
+    window.resize(1280, 820)
+    window._apply_layout()
+    assert window._mode == "wide"
+    window.close()
+    app.processEvents()
+
+
+def test_history_dialog_fits_narrow_windows(monkeypatch):
+    from PyQt6.QtWidgets import QDialog
+    captured = {}
+    def fake_exec(dialog):
+        captured["dialog"] = dialog
+        return 0
+    monkeypatch.setattr(QDialog, "exec", fake_exec)
+    app=QApplication.instance() or QApplication([])
+    window=QRStudio()
+    window.resize(360, 640)
+    window._apply_language("fa")
+    window._show_history()
+    dialog=captured["dialog"]
+    assert 320 <= dialog.width() <= 560
+    assert dialog.minimumWidth() <= 320
+    assert dialog.layoutDirection().name == "RightToLeft"
+    window.close()
+    dialog.close()
+    app.processEvents()
+
+
+def test_upload_confirmation_has_persian_translation():
+    from qr_studio_color_matched import PERSIAN_UI
+    key = "This uploads the file to catbox.moe. Anyone who has the link will be able to open it.\\n\\nContinue?"
+    assert PERSIAN_UI.get(key)
+    assert "بارگذاری" in PERSIAN_UI[key]

@@ -352,6 +352,7 @@ PERSIAN_UI = {
     "No history items selected.": "هیچ موردی انتخاب نشده است.",
     "Delete selected history items?": "موارد انتخاب‌شده از تاریخچه حذف شوند؟",
     "Delete all history items? This cannot be undone.": "همهٔ موارد تاریخچه حذف شوند؟ این کار برگشت‌پذیر نیست.",
+    "This uploads the file to catbox.moe. Anyone who has the link will be able to open it.\\n\\nContinue?": "این فایل در catbox.moe بارگذاری می‌شود و هر کسی که پیوند را داشته باشد می‌تواند آن را باز کند.\\n\\nادامه می‌دهید؟",
     "Confirm deletion": "تأیید حذف",
     "History cleared.": "تاریخچه پاک شد.",
     "History item deleted.": "مورد از تاریخچه حذف شد.",
@@ -2006,14 +2007,14 @@ class QRStudio(QMainWindow):
 
         cl.addWidget(SectionLabel("Color presets"))
         pg = QGridLayout()
-        pg.setSpacing(0)
+        pg.setSpacing(4)
+        self.preset_grid = pg
         self.preset_buttons = []
         for i, (name, fg, bg) in enumerate(COLOR_PRESETS):
             b = PresetButton(name, fg, bg)
             b.clicked.connect(lambda _=False, f=fg, g=bg: self._set_colors(f, g))
-            pg.addWidget(b, i // 5, i % 5)
             self.preset_buttons.append(b)
-        pg.setColumnStretch(5, 1)
+        self._arrange_presets(5)
         cl.addLayout(pg)
         cl.addStretch(1)
         self.controls_scroll.setWidget(self.controls)
@@ -2161,11 +2162,22 @@ class QRStudio(QMainWindow):
         for i, b in enumerate(self.export_buttons):
             self.export_grid.addWidget(b, i // cols, i % cols)
 
+    def _arrange_presets(self, cols):
+        if not hasattr(self, "preset_grid") or cols < 1:
+            return
+        for button in self.preset_buttons:
+            self.preset_grid.removeWidget(button)
+        for column in range(6):
+            self.preset_grid.setColumnStretch(column, 1 if column < cols else 0)
+        for index, button in enumerate(self.preset_buttons):
+            self.preset_grid.addWidget(button, index // cols, index % cols)
+
     def _apply_layout(self):
         w, h = self.width(), self.height()
         # A half-screen Windows window is commonly 700–850 px wide.
         # Keep the editor stacked until each column can retain comfortable width.
-        two_col = w >= 980
+        # Keep both columns readable instead of squeezing the editor and preview.
+        two_col = w >= 1040
         compact = w < 900
         very_compact = w < 560
         short = h < 560
@@ -2228,7 +2240,9 @@ class QRStudio(QMainWindow):
 
         # export buttons: one row if the preview column is wide enough
         pv_w = (w - 2 * margin) * (11 / 21 if two_col else 1)
-        self._arrange_export(5 if pv_w >= 470 else 3)
+        self._arrange_export(5 if pv_w >= 470 else (3 if pv_w >= 330 else 2))
+        preset_cols = 5 if w >= 1040 else (3 if w >= 560 else 2)
+        self._arrange_presets(preset_cols)
         pad = self.preview_panel.PAD + (10 if short else 14)
         self.preview_layout.setContentsMargins(pad, pad - 4, pad, pad - 2)
 
@@ -2674,7 +2688,10 @@ class QRStudio(QMainWindow):
         tr = lambda value: PERSIAN_UI.get(value, value) if self._language == "fa" else value
         dialog = QDialog(self)
         dialog.setWindowTitle(tr("Saved QR codes"))
-        dialog.setMinimumSize(520, 430)
+        dialog_width = max(320, min(560, self.width() - 36))
+        dialog_height = max(320, min(520, self.height() - 48))
+        dialog.setMinimumSize(min(320, dialog_width), min(320, dialog_height))
+        dialog.resize(dialog_width, dialog_height)
         dialog.setLayoutDirection(
             Qt.LayoutDirection.RightToLeft if self._language == "fa"
             else Qt.LayoutDirection.LeftToRight
@@ -2703,7 +2720,9 @@ class QRStudio(QMainWindow):
         if listing.count():
             listing.setCurrentRow(0)
 
-        buttons = QHBoxLayout()
+        buttons = QGridLayout()
+        buttons.setHorizontalSpacing(8)
+        buttons.setVerticalSpacing(8)
         load_btn = QPushButton(tr("Load selected"))
         delete_btn = QPushButton(tr("Delete selected"))
         clear_btn = QPushButton(tr("Delete all"))
@@ -2712,11 +2731,12 @@ class QRStudio(QMainWindow):
         delete_btn.setObjectName("historyDeleteButton")
         clear_btn.setObjectName("historyClearButton")
         close_btn.setObjectName("historyCloseButton")
-        buttons.addWidget(load_btn)
-        buttons.addWidget(delete_btn)
-        buttons.addWidget(clear_btn)
-        buttons.addStretch(1)
-        buttons.addWidget(close_btn)
+        buttons.addWidget(load_btn, 0, 0)
+        buttons.addWidget(delete_btn, 0, 1)
+        buttons.addWidget(clear_btn, 1, 0)
+        buttons.addWidget(close_btn, 1, 1)
+        buttons.setColumnStretch(0, 1)
+        buttons.setColumnStretch(1, 1)
         root.addWidget(heading)
         root.addWidget(description)
         root.addWidget(listing, 1)
@@ -2737,6 +2757,7 @@ class QRStudio(QMainWindow):
                 background: #d7eff7; border-color: #9dcfe0; color: #252344;
             }
             QPushButton {
+                min-width: 0;
                 background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #ffffff, stop:1 #e5e9fb);
                 color: #343052; border: 1px solid #d2d7ee;
                 border-radius: 13px; padding: 9px 13px; min-height: 22px;
