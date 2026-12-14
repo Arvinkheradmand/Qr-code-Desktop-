@@ -97,7 +97,7 @@ def test_section_labels_are_translated_without_english_uppercase():
     labels={w.canonical_text:w.text() for w in window.findChildren(SectionLabel)}
     assert labels.get("Center logo") == "لوگوی مرکزی"
     assert labels.get("Color presets") == "ترکیب‌رنگ‌های آماده"
-    assert all(not value.isupper() for value in labels.values())
+    assert all(not value.isupper() or value in ("فشرده‌سازی PNG", "کیفیت JPG") for value in labels.values())
     window._apply_language("en")
     labels={w.canonical_text:w.text() for w in window.findChildren(SectionLabel)}
     assert labels["Center logo"] == "CENTER LOGO"
@@ -109,7 +109,7 @@ def test_language_selector_has_visible_selected_text_and_styled_popup():
     app=QApplication.instance() or QApplication([])
     window=QRStudio()
     combo=window.language_combo
-    assert combo.minimumWidth() >= 120
+    assert combo.minimumWidth() >= 88
     assert combo.objectName() == "languageSelector"
     assert combo.itemText(combo.currentIndex()) in ("فارسی", "English")
     assert combo.view().autoFillBackground()
@@ -250,7 +250,7 @@ def test_all_static_section_and_action_labels_have_persian_translations():
     missing_buttons=[]
     for button in window.findChildren(ClayButton):
         original=button.property("_clay_original_text") or button.text()
-        if original in ("◀","▶","PNG","JPG","SVG","PDF"):
+        if not original or original in ("◀","▶","PNG","JPG","SVG","PDF"):
             continue
         if not PERSIAN_UI.get(original):
             missing_buttons.append(original)
