@@ -491,6 +491,12 @@ SCANNER_TRANSLATIONS = {
     "No QR found. Try a tighter crop or another page.": "کدی پیدا نشد؛ محدودهٔ دقیق‌تری انتخاب کنید یا صفحهٔ دیگری را امتحان کنید.",
     "Scan failed": "اسکن ناموفق بود", "No file": "فایلی وجود ندارد",
     "Open a file first.": "ابتدا یک فایل باز کنید.",
+    "Could not open the selected camera.": "بازکردن دوربین انتخاب‌شده ممکن نشد.",
+    "Open file": "بازکردن فایل",
+    "Could not open file": "بازکردن فایل ممکن نشد",
+    "Page render failed": "نمایش صفحه ناموفق بود",
+    "Found QR codes": "کد QR پیدا شد",
+    "Found QR code": "کد QR پیدا شد",
 }
 
 
@@ -711,7 +717,7 @@ class ScannerPanel(QWidget):
         self.camera_status.setText(self._tr("QR detected"))
 
     def _camera_failed(self, message):
-        self.camera_status.setText(message)
+        self.camera_status.setText(self._tr(message))
         self.stop_camera()
 
     def _camera_stopped(self):
@@ -743,7 +749,7 @@ class ScannerPanel(QWidget):
 
     def open_file(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "Open file", "",
+            self, self._tr("Open file"), "",
             "Supported (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.tif *.tiff "
             "*.svg *.pdf *.doc *.docx *.odt *.rtf *.ppt *.pptx *.odp *.xls *.xlsx *.ods)",
         )
@@ -775,12 +781,14 @@ class ScannerPanel(QWidget):
         self.page_combo.blockSignals(False)
         self.crop.set_image(image)
         self.file_status.setText(
+            f"{filename} بارگذاری شد · {page_count} صفحه. برای برش، محدودهٔ موردنظر را بکشید یا کل صفحه را اسکن کنید."
+            if self._language == "fa" else
             f"Loaded {filename} · {page_count} page(s). Drag to crop or scan the full page."
         )
 
     def _document_failed(self, message):
-        self.file_status.setText("Could not load document")
-        QMessageBox.critical(self, "Could not open file", message)
+        self.file_status.setText(self._tr("Could not load document"))
+        QMessageBox.critical(self, self._tr("Could not open file"), message)
 
     def _document_worker_finished(self):
         self.open_btn.setEnabled(True)
@@ -799,7 +807,10 @@ class ScannerPanel(QWidget):
             return
         self.page_combo.setEnabled(False)
         self.open_btn.setEnabled(False)
-        self.file_status.setText(f"Rendering page {index + 1} in background…")
+        self.file_status.setText(
+            f"در حال آماده‌سازی صفحهٔ {index + 1} در پس‌زمینه…"
+            if self._language == "fa" else f"Rendering page {index + 1} in background…"
+        )
         self.page_loader = DocumentPageWorker(self.document_path, index, self)
         self.page_loader.loaded.connect(self._page_loaded)
         self.page_loader.failed.connect(self._page_failed)
@@ -809,11 +820,14 @@ class ScannerPanel(QWidget):
     def _page_loaded(self, image, index):
         self.current_page = image
         self.crop.set_image(image)
-        self.file_status.setText(f"Page {index + 1} / {self.page_count} ready.")
+        self.file_status.setText(
+            f"صفحهٔ {index + 1} از {self.page_count} آماده است."
+            if self._language == "fa" else f"Page {index + 1} / {self.page_count} ready."
+        )
 
     def _page_failed(self, message):
-        self.file_status.setText("Could not render selected page")
-        QMessageBox.warning(self, "Page render failed", message)
+        self.file_status.setText(self._tr("Could not render selected page"))
+        QMessageBox.warning(self, self._tr("Page render failed"), message)
 
     def _page_worker_finished(self):
         self.page_combo.setEnabled(True)
@@ -827,7 +841,7 @@ class ScannerPanel(QWidget):
             return
         image = self.crop.crop_pil()
         if image is None:
-            QMessageBox.information(self, "No file", "Open a file first.")
+            QMessageBox.information(self, self._tr("No file"), self._tr("Open a file first."))
             return
         self.file_status.setText(self._tr("Scanning image in background…"))
         self.scan_worker = ImageScanWorker(image, self)
@@ -839,13 +853,16 @@ class ScannerPanel(QWidget):
     def _scan_finished(self, values):
         if values:
             self.result.setPlainText("\n\n".join(values))
-            self.file_status.setText(f"Found {len(values)} QR code(s).")
+            self.file_status.setText(
+                f"{len(values)} کد QR پیدا شد."
+                if self._language == "fa" else f"Found {len(values)} QR code(s)."
+            )
         else:
             self.file_status.setText(self._tr("No QR found. Try a tighter crop or another page."))
 
     def _scan_failed(self, message):
-        self.file_status.setText("Scan failed")
-        QMessageBox.warning(self, "Scan failed", message)
+        self.file_status.setText(self._tr("Scan failed"))
+        QMessageBox.warning(self, self._tr("Scan failed"), message)
 
     def _scan_worker_finished(self):
         if self.scan_worker is not None:
@@ -884,7 +901,7 @@ class ScannerPanel(QWidget):
         self.current_page = QImage()
         self.page_combo.clear()
         self.crop.set_image(QImage())
-        self.file_status.setText("PNG, JPG, BMP, GIF, WebP, TIFF, SVG, PDF and Office")
+        self.file_status.setText(self._tr("PNG, JPG, BMP, GIF, WebP, TIFF, SVG, PDF and Office"))
 
     def closeEvent(self, event):
         self.shutdown()
