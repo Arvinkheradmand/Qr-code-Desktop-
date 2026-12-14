@@ -44,8 +44,7 @@ jobs:
       - name: Bundle Vazirmatn Persian font
         shell: bash
         run: |
-          mkdir -p assets/fonts
-          curl --fail --location --retry 3 "https://raw.githubusercontent.com/rastikerdar/vazirmatn/v33.003/fonts/ttf/Vazirmatn-Regular.ttf" --output assets/fonts/Vazirmatn-Regular.ttf
+          python scripts/fetch_vazirmatn.py
           test -s assets/fonts/Vazirmatn-Regular.ttf
           test "$(wc -c < assets/fonts/Vazirmatn-Regular.ttf)" -gt 100000
       - name: Compile Python sources
