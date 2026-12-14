@@ -2522,7 +2522,10 @@ def main():
         Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
     app = QApplication([sys.argv[0]])
     app.setStyle("Fusion")
-    font_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "fonts", "Vazirmatn-Regular.ttf")
+    font_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "fonts")
+    font_path = os.path.join(font_dir, "Vazirmatn-Regular.ttf")
+    if not os.path.isfile(font_path):
+        font_path = os.path.join(font_dir, "NotoSansArabic.ttf")
     if os.path.isfile(font_path):
         QFontDatabase.addApplicationFont(font_path)
     app.setPalette(light_palette())
