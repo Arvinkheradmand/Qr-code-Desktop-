@@ -72,7 +72,7 @@ from safe_files import MAX_FILE_BYTES, max_svg_bytes, validate_svg_bytes
 # Constants
 # ============================================================
 APP_NAME = "Clay QR Studio"
-APP_VERSION = "1.2.0"
+APP_VERSION = "1.3.0"
 QUIET_ZONE = 4                 # QR spec recommends 4 modules
 PREVIEW_PX = 640               # lower-cost preview; exports keep independent resolution
 EXPORT_PX = 1600               # size of PNG/JPG exports
@@ -211,6 +211,20 @@ PERSIAN_UI = {
     "Crimson": "زرشکی",
     "Text": "متن",
     "Type or paste anything. No character limit (English, فارسی, 中文, emoji…)": "هر متنی را وارد یا جای‌گذاری کنید؛ بدون محدودیت نویسه",
+    "example.com  or  https://example.com": "example.com یا https://example.com",
+    "name@example.com": "name@example.com",
+    "My WiFi": "وای‌فای من",
+    "Message text": "متن پیام",
+    "e.g. 40.4093": "برای نمونه: 40.4093",
+    "e.g. 49.8671": "برای نمونه: 49.8671",
+    "Choose or replace a center logo": "انتخاب یا جایگزینی لوگوی مرکزی",
+    "SVG files (*.svg)": "فایل‌های SVG (*.svg)",
+    "Invalid content": "محتوای نامعتبر",
+    "Too much data for a single QR code": "حجم داده برای یک کد QR بیش از حد مجاز است",
+    "No QR code to export": "کدی برای خروجی گرفتن وجود ندارد",
+    "Save QR code": "ذخیرهٔ کد QR",
+    "Export complete": "خروجی با موفقیت آماده شد",
+    "Select output folder": "انتخاب پوشهٔ خروجی",
     "URL": "نشانی اینترنتی",
     "Subject": "موضوع",
     "Message": "پیام",
