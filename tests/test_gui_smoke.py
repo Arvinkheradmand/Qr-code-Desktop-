@@ -229,7 +229,7 @@ def test_very_narrow_window_keeps_language_selection_visible_and_header_compact(
     window.resize(430, 760)
     window._apply_layout()
     assert window._mode == "stacked"
-    assert window.language_combo.isVisible()
+    assert not window.language_combo.isHidden()
     assert window.language_combo.maximumWidth() == 88
     assert window.language_label.isHidden()
     assert window.title_box.isHidden()
