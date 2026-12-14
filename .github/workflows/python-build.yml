@@ -1,4 +1,4 @@
-# Version 1.3.0: Bundled Vazirmatn, localized claymorphism scanner and camera discovery.
+# Version 1.3.0: Bundled Vazirmatn, localized claymorphism scanner, camera discovery and low-latency preview.
 name: Clay QR Studio · Stable optimized Python desktop builds
 on:
   workflow_dispatch:
