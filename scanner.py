@@ -143,9 +143,9 @@ class CameraWorker(QThread):
                 self.failed.emit("Could not open the selected camera.")
                 return
             cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
-            cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
-            cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
-            cap.set(cv2.CAP_PROP_FPS, 30)
+            cap.set(cv2.CAP_PROP_FRAME_WIDTH, 960)
+            cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 540)
+            cap.set(cv2.CAP_PROP_FPS, 24)
             frame_number = 0
             while not self._stop_event.is_set():
                 ok, frame = cap.read()
@@ -157,8 +157,8 @@ class CameraWorker(QThread):
 
                 preview = frame
                 longest = max(width, height)
-                if longest > 1280:
-                    scale = 1280.0 / longest
+                if longest > 960:
+                    scale = 960.0 / longest
                     preview = cv2.resize(
                         frame, (max(1, int(width * scale)), max(1, int(height * scale))),
                         interpolation=cv2.INTER_AREA,
@@ -168,15 +168,15 @@ class CameraWorker(QThread):
                 qimage = QImage(
                     rgb.data, w, h, int(rgb.strides[0]), QImage.Format.Format_RGB888
                 ).copy()
-                if frame_number % 2 == 0:
+                if frame_number % 3 == 0:
                     self.frame_ready.emit(qimage)
 
                 # QR decoding is decoupled and receives at most one newest frame.
-                if frame_number % 5 == 0:
+                if frame_number % 8 == 0:
                     scan = frame
                     scan_h, scan_w = scan.shape[:2]
-                    if max(scan_w, scan_h) > 960:
-                        scale = 960.0 / max(scan_w, scan_h)
+                    if max(scan_w, scan_h) > 800:
+                        scale = 800.0 / max(scan_w, scan_h)
                         scan = cv2.resize(
                             scan, (max(1, int(scan_w * scale)), max(1, int(scan_h * scale))),
                             interpolation=cv2.INTER_AREA,
@@ -569,6 +569,14 @@ class ScannerPanel(QWidget):
                 original = widget.placeholderText()
                 widget.setProperty("_clay_original_placeholder", original)
             widget.setPlaceholderText(self._tr(original))
+        for combo in self.findChildren(QComboBox):
+            for index in range(combo.count()):
+                role = Qt.ItemDataRole.UserRole + 31
+                original = combo.itemData(index, role)
+                if original is None:
+                    original = combo.itemText(index)
+                    combo.setItemData(index, original, role)
+                combo.setItemText(index, self._tr(original))
         for tabs in self.findChildren(QTabWidget):
             for index in range(tabs.count()):
                 key = f"_clay_tab_{index}"
@@ -593,7 +601,7 @@ class ScannerPanel(QWidget):
         self.camera_combo.blockSignals(True)
         self.camera_combo.clear()
         for label, index in devices:
-            self.camera_combo.addItem(label, index)
+            self.camera_combo.addItem(self._tr(label), index)
         if not devices:
             self.camera_combo.addItem(self._tr("No cameras found"), -1)
         if previous is not None:
@@ -614,7 +622,7 @@ class ScannerPanel(QWidget):
         layout = QVBoxLayout(page)
         row = QHBoxLayout()
         self.camera_combo = QComboBox()
-        self.camera_combo.addItem("Searching cameras…", -1)
+        self.camera_combo.addItem(self._tr("Searching cameras…"), -1)
         self.camera_refresh_btn = QPushButton("Refresh cameras")
         self.camera_refresh_btn.clicked.connect(self.refresh_cameras)
         self.camera_btn = QPushButton("Start camera")
