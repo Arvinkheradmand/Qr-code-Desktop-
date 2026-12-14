@@ -1819,6 +1819,7 @@ class QRStudio(QMainWindow):
         # Header
         self.header = QWidget()
         hl = QHBoxLayout(self.header)
+        self.header_layout = hl
         hl.setContentsMargins(14, 4, 14, 0)
         hl.setSpacing(10)
         self.app_logo = QLabel()
@@ -1835,6 +1836,7 @@ class QRStudio(QMainWindow):
         logo_label.setScaledContents(True)
         hl.addWidget(logo_label)
         title_box = QWidget()
+        self.title_box = title_box
         title_layout = QVBoxLayout(title_box)
         title_layout.setContentsMargins(0, 0, 0, 0)
         title_layout.setSpacing(0)
@@ -2064,7 +2066,7 @@ class QRStudio(QMainWindow):
 
         # ---- status pill
         self.status = QLabel("Ready")
-        self.status.setWordWrap(False)
+        self.status.setWordWrap(True)
         self.status.setFont(app_font(9))
         self.status.setStyleSheet(
             f"color:{C.TEXT2}; background: rgba(255,255,255,150);"
@@ -2161,13 +2163,35 @@ class QRStudio(QMainWindow):
 
     def _apply_layout(self):
         w, h = self.width(), self.height()
-        two_col = w >= 720
+        # A half-screen Windows window is commonly 700–850 px wide.
+        # Keep the editor stacked until each column can retain comfortable width.
+        two_col = w >= 980
+        compact = w < 900
+        very_compact = w < 560
         short = h < 560
-        margin = 2 if (w < 900 or short) else 10
+        margin = 2 if (compact or short) else 10
+
+        self.header_layout.setContentsMargins(7 if compact else 14, 3, 7 if compact else 14, 0)
+        self.header_layout.setSpacing(5 if compact else 10)
+        self.app_logo.setFixedSize(32 if very_compact else (36 if compact else 42),
+                                   32 if very_compact else (36 if compact else 42))
+        self.title.setFont(app_font(14 if very_compact else (16 if compact else 20), QFont.Weight.Bold))
+        self.title_box.setVisible(not very_compact)
+        self.history_btn.setMaximumWidth(66 if compact else 105)
+        self.scanner_btn.setMaximumWidth(76 if compact else 115)
+        self.history_btn.setMinimumWidth(54 if compact else 0)
+        self.scanner_btn.setMinimumWidth(60 if compact else 0)
+        self.language_combo.setMinimumWidth(88 if very_compact else (104 if compact else 132))
+        self.language_combo.setMaximumWidth(88 if very_compact else (104 if compact else 132))
+        self.language_label.setVisible(not very_compact)
+        self.language_label.setText(
+            ("زبان: فارسی" if self._language == "fa" else "Language: English")
+            if not compact else ("زبان: فارسی" if self._language == "fa" else "Language: EN")
+        )
 
         self._root.setContentsMargins(margin, margin, margin, margin + 2)
         self.header.setVisible(h >= 540)
-        self.subtitle.setVisible(w >= 760 and h >= 660)
+        self.subtitle.setVisible(w >= 900 and h >= 660)
         self.preview_title.setVisible(h >= 640)
         self.status.setVisible(h >= 380)
 
@@ -2189,6 +2213,8 @@ class QRStudio(QMainWindow):
                     Qt.ScrollBarPolicy.ScrollBarAsNeeded)
                 self.controls_scroll.setMinimumHeight(0)
                 self.controls_scroll.setMaximumHeight(QWIDGETSIZE_MAX)
+                self.controls_scroll.setMinimumWidth(0)
+                self.preview_panel.setMinimumWidth(0)
                 self.canvas.setMinimumHeight(140)
                 self.page.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
                 self.content.setMinimumHeight(0)
@@ -2207,14 +2233,17 @@ class QRStudio(QMainWindow):
         self.preview_layout.setContentsMargins(pad, pad - 4, pad, pad - 2)
 
         if not two_col:
-            avail_w = w - 2 * margin
-            side = max(230, min(avail_w - 60, 440))
+            avail_w = max(260, w - 2 * margin)
+            side = max(190, min(avail_w - 28, 520))
+            self.controls_scroll.setMinimumWidth(0)
+            self.preview_panel.setMinimumWidth(0)
+            self.canvas.setMinimumWidth(0)
             self.canvas.setMinimumHeight(int(side))
             lay = self.controls.layout()
             cw = max(avail_w, 200)
             ctrl_h = max(int(lay.totalHeightForWidth(cw)), lay.minimumSize().height())
             self.controls_scroll.setFixedHeight(ctrl_h + 4)
-            pv_h = self.preview_layout.minimumSize().height()
+            pv_h = max(self.preview_layout.minimumSize().height(), side + 150)
             self.content.setMinimumHeight(pv_h + ctrl_h + 8)
 
     def resizeEvent(self, e):
