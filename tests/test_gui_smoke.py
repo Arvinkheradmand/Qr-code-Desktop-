@@ -235,3 +235,28 @@ def test_very_narrow_window_keeps_language_selection_visible_and_header_compact(
     assert window.title_box.isHidden()
     window.close()
     app.processEvents()
+
+
+def test_all_static_section_and_action_labels_have_persian_translations():
+    from qr_studio_color_matched import SectionLabel, ClayButton, PERSIAN_UI
+    app=QApplication.instance() or QApplication([])
+    window=QRStudio()
+    window._apply_language("fa")
+    missing_sections=[
+        w.canonical_text for w in window.findChildren(SectionLabel)
+        if not PERSIAN_UI.get(w.canonical_text)
+    ]
+    assert not missing_sections, f"Untranslated section labels: {missing_sections}"
+    missing_buttons=[]
+    for button in window.findChildren(ClayButton):
+        original=button.property("_clay_original_text") or button.text()
+        if original in ("◀","▶"):
+            continue
+        if not PERSIAN_UI.get(original):
+            missing_buttons.append(original)
+    assert not missing_buttons, f"Untranslated action labels: {missing_buttons}"
+    assert window.language_label.text() == "زبان: فارسی"
+    assert window.title.text() == "Clay QR Studio"
+    assert "سازنده" in window.windowTitle()
+    window.close()
+    app.processEvents()
