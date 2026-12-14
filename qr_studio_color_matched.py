@@ -1540,12 +1540,17 @@ class MediaPicker(QWidget):
 
     def _choose(self):
         if self.kind == "image":
-            flt = ("Images (*.png *.jpg *.jpeg *.gif *.webp *.bmp *.tif *.tiff "
-                   "*.svg *.heic);;All files (*)")
+            flt = (("تصاویر" if self._app_language() == "fa" else "Images") +
+                   " (*.png *.jpg *.jpeg *.gif *.webp *.bmp *.tif *.tiff *.svg *.heic);;" +
+                   ("همهٔ فایل‌ها" if self._app_language() == "fa" else "All files") + " (*)")
+            title = "انتخاب تصویر" if self._app_language() == "fa" else "Choose image"
         else:
-            flt = ("Videos (*.mp4 *.mov *.mkv *.avi *.webm *.m4v *.wmv *.flv);;"
-                   "All files (*)")
-        path, _ = QFileDialog.getOpenFileName(self, f"Choose {self.kind}", "", flt)
+            flt = (("ویدئوها" if self._app_language() == "fa" else "Videos") +
+                   " (*.mp4 *.mov *.mkv *.avi *.webm *.m4v *.wmv *.flv);;" +
+                   ("همهٔ فایل‌ها" if self._app_language() == "fa" else "All files") + " (*)")
+            title = "انتخاب ویدئو" if self._app_language() == "fa" else "Choose video"
+        path, _ = QFileDialog.getOpenFileName(
+            self, title, "", flt, options=QFileDialog.Option.DontUseNativeDialog)
         if not path:
             return
         self.path = path
