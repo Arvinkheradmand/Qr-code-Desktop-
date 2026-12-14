@@ -298,6 +298,6 @@ def test_history_dialog_fits_narrow_windows(monkeypatch):
 
 def test_upload_confirmation_has_persian_translation():
     from qr_studio_color_matched import PERSIAN_UI
-    key = "This uploads the file to catbox.moe. Anyone who has the link will be able to open it.\\n\\nContinue?"
+    key = "This uploads the file to catbox.moe. Anyone who has the link will be able to open it.\n\nContinue?"
     assert PERSIAN_UI.get(key)
     assert "بارگذاری" in PERSIAN_UI[key]
