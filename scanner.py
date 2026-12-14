@@ -824,7 +824,8 @@ class ScannerPanel(QWidget):
 
     def _document_failed(self, message):
         self.file_status.setText(self._tr("Could not load document"))
-        QMessageBox.critical(self, self._tr("Could not open file"), message)
+        from qr_studio_color_matched import show_ui_message
+        show_ui_message(self, self._language, QMessageBox.Icon.Critical, "Could not open file", "An unexpected error occurred.")
 
     def _document_worker_finished(self):
         self.open_btn.setEnabled(True)
@@ -863,7 +864,8 @@ class ScannerPanel(QWidget):
 
     def _page_failed(self, message):
         self.file_status.setText(self._tr("Could not render selected page"))
-        QMessageBox.warning(self, self._tr("Page render failed"), message)
+        from qr_studio_color_matched import show_ui_message
+        show_ui_message(self, self._language, QMessageBox.Icon.Warning, "Page render failed", "An unexpected error occurred.")
 
     def _page_worker_finished(self):
         self.page_combo.setEnabled(True)
@@ -898,7 +900,8 @@ class ScannerPanel(QWidget):
 
     def _scan_failed(self, message):
         self.file_status.setText(self._tr("Scan failed"))
-        QMessageBox.warning(self, self._tr("Scan failed"), message)
+        from qr_studio_color_matched import show_ui_message
+        show_ui_message(self, self._language, QMessageBox.Icon.Warning, "Scan failed", "An unexpected error occurred.")
 
     def _scan_worker_finished(self):
         if self.scan_worker is not None:
