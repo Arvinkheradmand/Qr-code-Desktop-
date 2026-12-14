@@ -19,7 +19,7 @@ def main():
             continue
         with urlopen(BASE_URL + name, timeout=30) as response:
             data = response.read(2_000_000)
-        if len(data) < 100_000 or not data.startswith(b"\\x00\\x01\\x00\\x00"):
+        if len(data) < 100_000 or int.from_bytes(data[:4], "big") != 0x00010000:
             raise SystemExit(f"Downloaded {name} failed basic font validation.")
         target.write_bytes(data)
         print(f"Restored {name} ({len(data):,} bytes)")
