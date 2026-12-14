@@ -514,6 +514,14 @@ SCANNER_TRANSLATIONS = {
     "Document page index is out of range.": "شمارهٔ صفحهٔ سند خارج از محدوده است.",
     "The selected file does not exist.": "فایل انتخاب‌شده وجود ندارد.",
     "Files share a 200 MB safety ceiling.": "حداکثر حجم مجاز فایل ۲۰۰ مگابایت است.",
+    "Choose image": "انتخاب تصویر",
+    "Choose video": "انتخاب ویدئو",
+    "Images": "تصاویر",
+    "Videos": "ویدئوها",
+    "All files": "همهٔ فایل‌ها",
+    "Document page index is out of range.": "شمارهٔ صفحهٔ سند خارج از محدوده است.",
+    "The selected file does not exist.": "فایل انتخاب‌شده وجود ندارد.",
+    "Files share a 200 MB safety ceiling.": "حداکثر حجم مجاز فایل ۲۰۰ مگابایت است.",
 }
 
 
