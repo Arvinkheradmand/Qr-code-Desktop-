@@ -6,6 +6,13 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/python-build.yml'
+      - 'qr_studio_color_matched.py'
+      - 'scanner.py'
+      - 'safe_files.py'
+      - 'tests/**'
+      - 'assets/fonts/**'
+      - 'scripts/**'
+      - 'packaging/**'
     tags: ['v*']
 concurrency:
   group: clay-qr-python-${{ github.ref }}
