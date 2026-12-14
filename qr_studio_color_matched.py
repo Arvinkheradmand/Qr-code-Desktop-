@@ -2806,7 +2806,7 @@ class QRStudio(QMainWindow):
             self.logo_combo.blockSignals(False)
             self._schedule()
         except Exception as exc:
-            QMessageBox.warning(self, PERSIAN_UI.get("Custom logo rejected", "Custom logo rejected") if self._language == "fa" else "Custom logo rejected", str(exc))
+            show_ui_message(self, self._language, QMessageBox.Icon.Warning, "Custom logo rejected", "An unexpected error occurred.")
             if not self.custom_logo_svg:
                 self.logo_combo.blockSignals(True)
                 self.logo_combo.setCurrentText("None")
