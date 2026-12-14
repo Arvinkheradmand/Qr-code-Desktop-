@@ -2234,7 +2234,7 @@ class QRStudio(QMainWindow):
 
         if not two_col:
             avail_w = max(260, w - 2 * margin)
-            side = max(190, min(avail_w - 28, 520))
+            side = max(180, min(int(avail_w * 0.62), 420))
             self.controls_scroll.setMinimumWidth(0)
             self.preview_panel.setMinimumWidth(0)
             self.canvas.setMinimumWidth(0)
