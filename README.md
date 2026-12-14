@@ -71,7 +71,7 @@ Build artifacts are attached to successful workflow runs. Unsigned builds may tr
 
 ### Run from source
 
-Requirements: Python 3.11 or newer. The official Vazirmatn font is downloaded into the assets folder for local runs; packaged builds include it automatically.
+Requirements: Python 3.11 or newer. The official Vazirmatn font family is bundled in `assets/fonts`; run `python scripts/fetch_vazirmatn.py` only if you need to restore missing font files.
 
 **Windows (PowerShell)**
 
