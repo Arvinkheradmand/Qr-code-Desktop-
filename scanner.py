@@ -137,7 +137,16 @@ class CameraWorker(QThread):
         self.requestInterruption()
 
     def run(self):
-        cap = cv2.VideoCapture(self.camera_index, cv2.CAP_ANY)
+        if sys.platform.startswith("win"):
+            backend = cv2.CAP_DSHOW
+        elif sys.platform == "darwin":
+            backend = cv2.CAP_AVFOUNDATION
+        else:
+            backend = cv2.CAP_V4L2
+        cap = cv2.VideoCapture(self.camera_index, backend)
+        if not cap.isOpened() and backend != cv2.CAP_ANY:
+            cap.release()
+            cap = cv2.VideoCapture(self.camera_index, cv2.CAP_ANY)
         try:
             if not cap.isOpened():
                 self.failed.emit("Could not open the selected camera.")
@@ -145,7 +154,7 @@ class CameraWorker(QThread):
             cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
             cap.set(cv2.CAP_PROP_FRAME_WIDTH, 960)
             cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 540)
-            cap.set(cv2.CAP_PROP_FPS, 24)
+            cap.set(cv2.CAP_PROP_FPS, 30)
             frame_number = 0
             while not self._stop_event.is_set():
                 ok, frame = cap.read()
@@ -168,7 +177,7 @@ class CameraWorker(QThread):
                 qimage = QImage(
                     rgb.data, w, h, int(rgb.strides[0]), QImage.Format.Format_RGB888
                 ).copy()
-                if frame_number % 3 == 0:
+                if frame_number % 2 == 0:
                     self.frame_ready.emit(qimage)
 
                 # QR decoding is decoupled and receives at most one newest frame.
