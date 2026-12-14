@@ -601,14 +601,15 @@ class ScannerPanel(QWidget):
         self.camera_combo.blockSignals(True)
         self.camera_combo.clear()
         for label, index in devices:
-            self.camera_combo.addItem(self._tr(label), index)
+            self.camera_combo.addItem(label, index)
         if not devices:
-            self.camera_combo.addItem(self._tr("No cameras found"), -1)
+            self.camera_combo.addItem("No cameras found", -1)
         if previous is not None:
             restored = self.camera_combo.findData(previous)
             if restored >= 0:
                 self.camera_combo.setCurrentIndex(restored)
         self.camera_combo.blockSignals(False)
+        self.set_language(self._language)
         self.camera_status.setText(self._tr("Camera stopped") if devices else self._tr("No cameras found"))
 
     def _camera_probe_finished(self):
