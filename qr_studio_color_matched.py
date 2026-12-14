@@ -42,7 +42,7 @@ from PyQt6.QtCore import (
 from PyQt6.QtGui import (
     QColor, QPainter, QLinearGradient, QRadialGradient, QPixmap, QImage,
     QFont, QPen, QPainterPath, QPalette, QKeySequence, QShortcut,
-    QGuiApplication,
+    QGuiApplication, QFontDatabase,
 )
 from PyQt6.QtSvg import QSvgRenderer
 from PyQt6.QtWidgets import (
@@ -82,9 +82,9 @@ MAX_QR_PAGES = 500
 QWIDGETSIZE_MAX = 16777215
 UPLOAD_LIMIT = 200 * 1024 * 1024
 
-FONT_CSS = "'Segoe UI Variable Text', 'Segoe UI', 'Inter', 'Roboto', sans-serif"
-FONT_FAMILIES = ["Segoe UI Variable Text", "Segoe UI", "Inter", "Roboto",
-                 "Helvetica Neue", "Arial"]
+FONT_CSS = "'Vazirmatn', 'Noto Sans Arabic', 'Segoe UI', 'Inter', sans-serif"
+FONT_FAMILIES = ["Vazirmatn", "Noto Sans Arabic", "Segoe UI", "Inter",
+                 "Roboto", "Helvetica Neue", "Arial"]
 
 # Max bytes for a version-40 QR in byte mode
 EC_CAPACITY = {
@@ -209,6 +209,62 @@ PERSIAN_UI = {
     "Cyber Pink": "صورتی سایبری",
     "Golden": "طلایی",
     "Crimson": "زرشکی",
+    "Text": "متن",
+    "Type or paste anything. No character limit (English, فارسی, 中文, emoji…)": "هر متنی را وارد یا جای‌گذاری کنید؛ بدون محدودیت نویسه",
+    "URL": "نشانی اینترنتی",
+    "Subject": "موضوع",
+    "Message": "پیام",
+    "Optional": "اختیاری",
+    "Phone number": "شماره تلفن",
+    "Network name (SSID)": "نام شبکه (SSID)",
+    "Password": "گذرواژه",
+    "Security": "امنیت",
+    "Full name": "نام کامل",
+    "Organization": "سازمان",
+    "Website": "وب‌سایت",
+    "Latitude": "عرض جغرافیایی",
+    "Longitude": "طول جغرافیایی",
+    "Language": "زبان",
+    "History": "تاریخچه",
+    "No generated QR codes have been saved yet.": "هنوز هیچ کد QR ساخته‌شده‌ای ذخیره نشده است.",
+    "Recent QR history": "تاریخچهٔ اخیر QR",
+    "Choose an item:": "یک مورد را انتخاب کنید:",
+    "Scanned content loaded into the QR editor": "محتوای اسکن‌شده در ویرایشگر QR قرار گرفت",
+    "Custom logo rejected": "لوگوی سفارشی پذیرفته نشد",
+    "Choose a center logo": "انتخاب لوگوی مرکزی",
+    "Choose or replace a center logo": "انتخاب یا جایگزینی لوگوی مرکزی",
+    "Export failed": "خروجی گرفتن ناموفق بود",
+    "No file selected": "فایلی انتخاب نشده است",
+    "Could not open file": "بازکردن فایل ممکن نشد",
+    "Scan failed": "اسکن ناموفق بود",
+    "No file": "فایلی وجود ندارد",
+    "Open a file first.": "ابتدا یک فایل باز کنید.",
+    "QR Scanner": "اسکنر کد QR",
+    "← Back to generator": "← بازگشت به سازنده",
+    "Copy result": "کپی نتیجه",
+    "Use in QR generator": "استفاده در سازنده QR",
+    "Scanned QR content appears here": "محتوای کد QR اسکن‌شده اینجا نمایش داده می‌شود",
+    "Device": "دوربین",
+    "Start camera": "شروع دوربین",
+    "Stop camera": "توقف دوربین",
+    "Camera preview": "پیش‌نمایش دوربین",
+    "Camera stopped": "دوربین متوقف است",
+    "Live camera": "دوربین زنده",
+    "Images and documents": "تصاویر و اسناد",
+    "Open image / PDF / Office file": "بازکردن تصویر / PDF / سند آفیس",
+    "Page": "صفحه",
+    "Scan selected area / whole page": "اسکن ناحیه انتخاب‌شده / کل صفحه",
+    "PNG, JPG, BMP, GIF, WebP, TIFF, SVG, PDF and Office": "PNG، JPG، BMP، GIF، WebP، TIFF، SVG، PDF و اسناد آفیس",
+    "Loading document in background…": "در حال بارگذاری سند در پس‌زمینه…",
+    "Scanning image in background…": "در حال اسکن تصویر در پس‌زمینه…",
+    "Refresh cameras": "بازخوانی دوربین‌ها",
+    "Searching cameras…": "در حال جست‌وجوی دوربین‌ها…",
+    "No cameras found": "دوربینی پیدا نشد",
+    "Starting camera…": "در حال راه‌اندازی دوربین…",
+    "Could not load document": "بارگذاری سند ممکن نشد",
+    "Could not render selected page": "نمایش صفحهٔ انتخاب‌شده ممکن نشد",
+    "No QR found. Try a tighter crop or another page.": "کدی پیدا نشد؛ محدودهٔ دقیق‌تری انتخاب کنید یا صفحهٔ دیگری را امتحان کنید.",
+    "QR detected": "کد QR شناسایی شد",
 }
 
 
@@ -1433,7 +1489,19 @@ def build_qss() -> str:
     return f"""
     QLineEdit, QPlainTextEdit {{ {inset} padding: 8px 14px; font-size: 13px; }}
     QLineEdit:focus, QPlainTextEdit:focus {{ {focus} }}
-    QComboBox {{ {inset} padding: 6px 40px 6px 14px; font-size: 13px; }}
+    QComboBox {{ {inset} padding: 7px 40px 7px 14px; font-size: 13px; min-height: 22px; }}
+    QPushButton {{
+        background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #ffffff, stop:1 #eeedfb);
+        color: {C.TEXT}; border: 1px solid #d9d5f4; border-radius: 14px;
+        padding: 8px 14px; min-height: 20px;
+    }}
+    QPushButton:hover {{ background: #e9e5ff; border-color: #bdb4f4; }}
+    QPushButton:pressed {{ background: #ded9fa; }}
+    QPushButton:disabled {{ color: #aaa6c5; background: #efeff7; }}
+    QTabWidget::pane {{ border: 1px solid #dedbf3; border-radius: 18px; background: rgba(255,255,255,150); top: -1px; }}
+    QTabBar::tab {{ background: #e9e7f6; color: {C.TEXT2}; border: 1px solid #ddd9f1; border-bottom: none; border-top-left-radius: 12px; border-top-right-radius: 12px; padding: 9px 16px; margin-right: 4px; }}
+    QTabBar::tab:selected {{ background: #ffffff; color: {C.TEXT}; border-color: #c9c2f0; font-weight: 600; }}
+    QTabBar::tab:hover {{ background: #f6f4ff; }}
     QComboBox:focus, QComboBox:on {{ {focus} }}
     QComboBox::drop-down {{ border: none; width: 34px; }}
     QComboBox::down-arrow {{ image: none; width: 0px; height: 0px; }}
@@ -1539,6 +1607,18 @@ class QRStudio(QMainWindow):
         hl = QHBoxLayout(self.header)
         hl.setContentsMargins(14, 4, 14, 0)
         hl.setSpacing(10)
+        logo_label = QLabel()
+        logo_label.setFixedSize(42, 42)
+        logo_pixmap = QPixmap(42, 42)
+        logo_pixmap.fill(Qt.GlobalColor.transparent)
+        logo_painter = QPainter(logo_pixmap)
+        logo_renderer = QSvgRenderer(os.path.join(os.path.dirname(__file__), "assets", "clay-qr-studio.svg"))
+        if logo_renderer.isValid():
+            logo_renderer.render(logo_painter)
+        logo_painter.end()
+        logo_label.setPixmap(logo_pixmap)
+        logo_label.setScaledContents(True)
+        hl.addWidget(logo_label)
         title_box = QWidget()
         title_layout = QVBoxLayout(title_box)
         title_layout.setContentsMargins(0, 0, 0, 0)
@@ -1567,6 +1647,10 @@ class QRStudio(QMainWindow):
         self.language_combo.currentIndexChanged.connect(
             lambda index: self._apply_language("fa" if index == 0 else "en")
         )
+        self.language_combo.setMinimumHeight(40)
+        self.language_label = QLabel("زبان: فارسی" if self._language == "fa" else "Language: English")
+        self.language_label.setStyleSheet(f"color:{C.TEXT2}; background:transparent; font-weight:600;")
+        hl.addWidget(self.language_label)
         hl.addWidget(self.language_combo)
         self._root.addWidget(self.header)
 
@@ -1635,12 +1719,7 @@ class QRStudio(QMainWindow):
         self.logo_combo.currentTextChanged.connect(
             lambda _text: self._on_logo_changed(self.logo_combo.currentText())
         )
-        logo_row = QHBoxLayout()
-        logo_row.addWidget(self.logo_combo, 1)
-        self.replace_logo_btn = ClayButton("Choose / replace SVG…", "neutral", 42)
-        self.replace_logo_btn.clicked.connect(self._choose_custom_svg)
-        logo_row.addWidget(self.replace_logo_btn)
-        cl.addLayout(logo_row)
+        cl.addWidget(self.logo_combo)
 
         cl.addWidget(SectionLabel("Logo size"))
         self.logo_size_combo = ClayCombo()
@@ -1766,28 +1845,35 @@ class QRStudio(QMainWindow):
             Qt.LayoutDirection.RightToLeft if self._language == "fa"
             else Qt.LayoutDirection.LeftToRight
         )
-        for combo in self.findChildren(ClayCombo):
-            for index in range(combo.count()):
-                original = combo.itemData(index, ClayCombo._canonical_role)
-                if original is None:
-                    original = combo.itemText(index)
-                    combo.setItemData(index, original, ClayCombo._canonical_role)
-                combo.setItemText(
-                    index, PERSIAN_UI.get(original, PERSIAN_UI.get(original.capitalize(), original))
-                    if self._language == "fa" else original
-                )
+        # Updating translated combo item labels emits currentTextChanged in Qt.
+        # Block signals so switching language can never open the Custom SVG picker.
+        combos = self.findChildren(ClayCombo)
+        for combo in combos:
+            combo.blockSignals(True)
+        try:
+            for combo in combos:
+                for index in range(combo.count()):
+                    original = combo.itemData(index, ClayCombo._canonical_role)
+                    if original is None:
+                        original = combo.itemText(index)
+                        combo.setItemData(index, original, ClayCombo._canonical_role)
+                    translated = PERSIAN_UI.get(original, original) if self._language == "fa" else original
+                    combo.setItemText(index, translated)
+        finally:
+            for combo in combos:
+                combo.blockSignals(False)
         for widget in self.findChildren(QLabel) + self.findChildren(QPushButton):
             original = widget.property("_clay_original_text")
             if original is None:
                 original = widget.text()
                 widget.setProperty("_clay_original_text", original)
-            widget.setText(PERSIAN_UI.get(original, PERSIAN_UI.get(original.capitalize(), original)) if self._language == "fa" else original)
+            widget.setText(PERSIAN_UI.get(original, original) if self._language == "fa" else original)
         for widget in self.findChildren(QLineEdit) + self.findChildren(QPlainTextEdit):
             original = widget.property("_clay_original_placeholder")
             if original is None:
                 original = widget.placeholderText()
                 widget.setProperty("_clay_original_placeholder", original)
-            widget.setPlaceholderText(PERSIAN_UI.get(original, PERSIAN_UI.get(original.capitalize(), original)) if self._language == "fa" else original)
+            widget.setPlaceholderText(PERSIAN_UI.get(original, original) if self._language == "fa" else original)
         for tabs in self.findChildren(QTabWidget):
             for index in range(tabs.count()):
                 key = f"_clay_tab_{index}"
@@ -1795,14 +1881,11 @@ class QRStudio(QMainWindow):
                 if original is None:
                     original = tabs.tabText(index)
                     tabs.setProperty(key, original)
-                tabs.setTabText(index, PERSIAN_UI.get(original, PERSIAN_UI.get(original.capitalize(), original)) if self._language == "fa" else original)
-        title = "Clay QR Studio — Modern QR Code Generator"
-        self.setWindowTitle("Clay QR Studio — سازنده مدرن کد QR" if self._language == "fa" else title)
+                tabs.setTabText(index, PERSIAN_UI.get(original, original) if self._language == "fa" else original)
+        self.language_label.setText("زبان: فارسی" if self._language == "fa" else "Language: English")
+        self.setWindowTitle("Clay QR Studio — سازنده مدرن کد QR" if self._language == "fa" else "Clay QR Studio — Modern QR Code Generator")
         if self.scanner_panel is not None:
-            self.scanner_panel.setLayoutDirection(
-                Qt.LayoutDirection.RightToLeft if self._language == "fa"
-                else Qt.LayoutDirection.LeftToRight
-            )
+            self.scanner_panel.set_language(self._language)
         self.settings.setValue("language", self._language)
 
     def _toggle_fullscreen(self):
@@ -2439,6 +2522,9 @@ def main():
         Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
     app = QApplication([sys.argv[0]])
     app.setStyle("Fusion")
+    font_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "fonts", "Vazirmatn-Regular.ttf")
+    if os.path.isfile(font_path):
+        QFontDatabase.addApplicationFont(font_path)
     app.setPalette(light_palette())
     app.setFont(app_font(10))
     app.setStyleSheet(build_qss())
