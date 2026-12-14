@@ -367,7 +367,48 @@ PERSIAN_UI = {
     "Save QR code": "ذخیرهٔ کد QR",
     "SVG files (*.svg)": "فایل‌های SVG (*.svg)",
     "All files (*)": "همهٔ فایل‌ها (*)",
+    "Nothing to copy": "چیزی برای کپی وجود ندارد",
+    "Enter some content first.": "ابتدا مقداری محتوا وارد کنید.",
+    "Nothing to export": "چیزی برای خروجی گرفتن وجود ندارد",
+    "Export failed": "خروجی گرفتن ناموفق بود",
+    "An unexpected error occurred.": "خطای پیش‌بینی‌نشده‌ای رخ داد.",
+    "OK": "تأیید",
+    "Yes": "بله",
+    "No": "خیر",
+    "Cancel": "انصراف",
+    "Export as": "خروجی با قالب",
+    "Export as PNG": "خروجی با قالب PNG",
+    "Export as JPG": "خروجی با قالب JPG",
+    "Export as SVG": "خروجی با قالب SVG",
+    "Export as PDF": "خروجی با قالب PDF",
+    "Building PDF…": "در حال ساخت PDF…",
+    "Exporting files…": "در حال خروجی گرفتن از فایل‌ها…",
+    "Export canceled": "عملیات خروجی لغو شد",
+    "Choose a folder for files": "انتخاب پوشه برای فایل‌ها",
+    "Sharing failed": "اشتراک‌گذاری ناموفق بود",
+    "No network": "شبکه پیدا نشد",
+    "No local network address was found, so other devices won't be able to open this link.": "نشانی شبکهٔ محلی پیدا نشد؛ بنابراین دستگاه‌های دیگر نمی‌توانند این پیوند را باز کنند.",
+    "File too large": "حجم فایل بیش از حد مجاز است",
+    "The online host accepts files up to 200 MB.": "سرویس میزبان فایل‌هایی تا حداکثر ۲۰۰ مگابایت می‌پذیرد.",
+    "Upload file?": "بارگذاری فایل؟",
+    "Upload failed": "بارگذاری ناموفق بود",
 }
+
+
+def show_ui_message(parent, language, icon, title, message, question=False):
+    tr = lambda value: PERSIAN_UI.get(value, value) if language == "fa" else value
+    box = QMessageBox(parent)
+    box.setIcon(icon)
+    box.setWindowTitle(tr(title))
+    box.setText(tr(message))
+    if question:
+        yes = box.addButton(tr("Yes"), QMessageBox.ButtonRole.YesRole)
+        box.addButton(tr("No"), QMessageBox.ButtonRole.NoRole)
+        box.exec()
+        return box.clickedButton() is yes
+    box.addButton(tr("OK"), QMessageBox.ButtonRole.AcceptRole)
+    box.exec()
+    return True
 
 
 COLOR_PRESETS = [
@@ -1526,28 +1567,18 @@ class MediaPicker(QWidget):
             try:
                 link = self.server.share(self.path)
             except OSError as e:
-                QMessageBox.critical(self, "Sharing failed", str(e))
+                show_ui_message(self, self._language, QMessageBox.Icon.Critical, "Sharing failed", "An unexpected error occurred.")
                 return
             if link.startswith("http://127."):
-                QMessageBox.warning(
-                    self, "No network",
-                    "No local network address was found, so other devices "
-                    "won't be able to open this link.")
+                show_ui_message(self, self._language, QMessageBox.Icon.Warning, "No network", "No local network address was found, so other devices won't be able to open this link.")
             self._set_link(link)
             return
 
         size = os.path.getsize(self.path)
         if size > UPLOAD_LIMIT:
-            QMessageBox.warning(self, "File too large",
-                                "The online host accepts files up to 200 MB.")
+            show_ui_message(self, self._language, QMessageBox.Icon.Warning, "File too large", "The online host accepts files up to 200 MB.")
             return
-        ok = QMessageBox.question(
-            self, "Upload file?",
-            "This uploads the file to catbox.moe. Anyone who has the link will "
-            "be able to open it.\n\nContinue?",
-            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
-            QMessageBox.StandardButton.No)
-        if ok != QMessageBox.StandardButton.Yes:
+        if not show_ui_message(self, self._language, QMessageBox.Icon.Question, "Upload file?", "This uploads the file to catbox.moe. Anyone who has the link will be able to open it.\n\nContinue?", question=True):
             return
         self.create_btn.setEnabled(False)
         self.progress.setValue(0)
@@ -1566,7 +1597,7 @@ class MediaPicker(QWidget):
     def _upload_failed(self, msg):
         self.progress.hide()
         self.create_btn.setEnabled(True)
-        QMessageBox.critical(self, "Upload failed", msg)
+        show_ui_message(self, self._language, QMessageBox.Icon.Critical, "Upload failed", "An unexpected error occurred.")
 
 
 # ============================================================
@@ -2365,7 +2396,7 @@ class QRStudio(QMainWindow):
     # ------------------------------------------------------ export
     def _copy(self):
         if self.current_pixmap is None:
-            QMessageBox.information(self, "Nothing to copy", "Enter some content first.")
+            show_ui_message(self, self._language, QMessageBox.Icon.Information, "Nothing to copy", "Enter some content first.")
             return
         QApplication.clipboard().setPixmap(self.current_pixmap)
         self.status.setText("✓ QR image copied to clipboard")
@@ -2424,8 +2455,7 @@ class QRStudio(QMainWindow):
 
     def _export(self, fmt):
         if not self.chunks:
-            QMessageBox.information(self, "Nothing to export",
-                                    "Enter some content first.")
+            show_ui_message(self, self._language, QMessageBox.Icon.Information, "Nothing to export", "Enter some content first.")
             return
         n = len(self.chunks)
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -2479,7 +2509,7 @@ class QRStudio(QMainWindow):
                 self.status.setText(f"✓ Exported {done} files to {folder}")
         except Exception as e:                       # noqa: BLE001
             QApplication.restoreOverrideCursor()
-            QMessageBox.critical(self, "Export failed", str(e))
+            show_ui_message(self, self._language, QMessageBox.Icon.Critical, "Export failed", "An unexpected error occurred.")
 
     def _restore_settings(self):
         saved_svg = self.settings.value("custom_logo_svg", "")
