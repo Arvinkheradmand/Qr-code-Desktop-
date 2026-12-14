@@ -558,7 +558,11 @@ class ScannerPanel(QWidget):
         self.refresh_cameras()
 
     def _tr(self, value):
-        return SCANNER_TRANSLATIONS.get(value, value) if self._language == "fa" else value
+        if self._language != "fa":
+            return value
+        if value.startswith("Camera ") and value[7:].isdigit():
+            return f"دوربین {value[7:]}"
+        return SCANNER_TRANSLATIONS.get(value, value)
 
     def set_language(self, language):
         self._language = "fa" if language == "fa" else "en"
@@ -576,13 +580,17 @@ class ScannerPanel(QWidget):
                 widget.setProperty("_clay_original_placeholder", original)
             widget.setPlaceholderText(self._tr(original))
         for combo in self.findChildren(QComboBox):
-            for index in range(combo.count()):
-                role = Qt.ItemDataRole.UserRole + 31
-                original = combo.itemData(index, role)
-                if original is None:
-                    original = combo.itemText(index)
-                    combo.setItemData(index, original, role)
-                combo.setItemText(index, self._tr(original))
+            combo.blockSignals(True)
+            try:
+                for index in range(combo.count()):
+                    role = Qt.ItemDataRole.UserRole + 31
+                    original = combo.itemData(index, role)
+                    if original is None:
+                        original = combo.itemText(index)
+                        combo.setItemData(index, original, role)
+                    combo.setItemText(index, self._tr(original))
+            finally:
+                combo.blockSignals(False)
         for tabs in self.findChildren(QTabWidget):
             for index in range(tabs.count()):
                 key = f"_clay_tab_{index}"
@@ -750,8 +758,11 @@ class ScannerPanel(QWidget):
     def open_file(self):
         path, _ = QFileDialog.getOpenFileName(
             self, self._tr("Open file"), "",
-            "Supported (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.tif *.tiff "
-            "*.svg *.pdf *.doc *.docx *.odt *.rtf *.ppt *.pptx *.odp *.xls *.xlsx *.ods)",
+            ("فایل‌های پشتیبانی‌شده (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.tif *.tiff "
+             "*.svg *.pdf *.doc *.docx *.odt *.rtf *.ppt *.pptx *.odp *.xls *.xlsx *.ods)"
+             if self._language == "fa" else
+             "Supported (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.tif *.tiff "
+             "*.svg *.pdf *.doc *.docx *.odt *.rtf *.ppt *.pptx *.odp *.xls *.xlsx *.ods)"),
         )
         if not path:
             return
