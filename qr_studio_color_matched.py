@@ -2819,7 +2819,7 @@ class QRStudio(QMainWindow):
     def _choose_custom_svg(self):
         path, _ = localized_file_dialog(
             self, self._language, "Choose or replace a center logo", "",
-            PERSIAN_UI.get("SVG files (*.svg)", "SVG files (*.svg)") if self._language == "fa" else "SVG files (*.svg"),
+            ("فایل‌های SVG (*.svg)" if self._language == "fa" else "SVG files (*.svg)"),
             mode="open")
         if not path:
             if not self.custom_logo_svg:
