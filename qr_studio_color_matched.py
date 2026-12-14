@@ -1487,8 +1487,8 @@ def build_qss() -> str:
         border-left-color: rgba(124, 108, 240, 210);
     """
     return f"""
-    QLineEdit, QPlainTextEdit {{ {inset} padding: 8px 14px; font-size: 13px; }}
-    QLineEdit:focus, QPlainTextEdit:focus {{ {focus} }}
+    QLineEdit, QPlainTextEdit, QTextEdit {{ {inset} padding: 8px 14px; font-size: 13px; }}
+    QLineEdit:focus, QPlainTextEdit:focus, QTextEdit:focus {{ {focus} }}
     QComboBox {{ {inset} padding: 7px 40px 7px 14px; font-size: 13px; min-height: 22px; }}
     QPushButton {{
         background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #ffffff, stop:1 #eeedfb);
