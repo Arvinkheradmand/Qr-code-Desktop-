@@ -44,8 +44,10 @@ A polished, lightweight, cross-platform QR workspace built with **Python, PyQt6 
 - Share image/video files using a temporary local-network link, or optionally upload through Catbox after confirmation. The QR contains a link, not the media file itself.
 
 ### Interface
-- Claymorphism-inspired interface with responsive layouts.
+- Claymorphism-inspired interface with responsive layouts and rounded scanner controls.
 - Persian and English interface modes, including right-to-left Persian layout.
+- Bundled Vazirmatn typography for Persian UI; the scanner can discover connected cameras and switch between them.
+- Camera preview and QR decoding use a lower-resolution, latest-frame pipeline to reduce processing lag.
 - Full-screen mode with F11.
 - Keyboard-friendly controls and saved preferences.
 
@@ -69,13 +71,14 @@ Build artifacts are attached to successful workflow runs. Unsigned builds may tr
 
 ### Run from source
 
-Requirements: Python 3.11 or newer.
+Requirements: Python 3.11 or newer. The official Vazirmatn font is downloaded into the assets folder for local runs; packaged builds include it automatically.
 
 **Windows (PowerShell)**
 
     py -3.11 -m venv .venv
     .venv\Scripts\Activate.ps1
     python -m pip install -r requirements.txt
+    python scripts/fetch_vazirmatn.py
     python qr_studio_color_matched.py
 
 **Linux / macOS**
