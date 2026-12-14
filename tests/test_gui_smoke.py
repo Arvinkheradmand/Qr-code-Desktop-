@@ -96,7 +96,7 @@ def test_section_labels_are_translated_without_english_uppercase():
     window._apply_language("fa")
     labels={w.canonical_text:w.text() for w in window.findChildren(SectionLabel)}
     assert labels.get("Center logo") == "لوگوی مرکزی"
-    assert labels.get("Export") == "خروجی"
+    assert labels.get("Color presets") == "ترکیب‌رنگ‌های آماده"
     assert all(not value.isupper() for value in labels.values())
     window._apply_language("en")
     labels={w.canonical_text:w.text() for w in window.findChildren(SectionLabel)}
