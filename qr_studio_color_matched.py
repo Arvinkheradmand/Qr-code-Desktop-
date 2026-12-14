@@ -2123,6 +2123,8 @@ class QRStudio(QMainWindow):
         self.setWindowTitle("Clay QR Studio — سازنده مدرن کد QR" if self._language == "fa" else "Clay QR Studio — Modern QR Code Generator")
         if self.scanner_panel is not None:
             self.scanner_panel.set_language(self._language)
+        if self.chunks:
+            self._update_pager()
         self.settings.setValue("language", self._language)
 
     def _toggle_fullscreen(self):
@@ -2846,7 +2848,7 @@ class QRStudio(QMainWindow):
         self.type_combo.setCurrentText("Text (unlimited)")
         if self.text_editor is not None:
             self.text_editor.setPlainText(value)
-        self.status.setText("Scanned content loaded into the QR editor")
+        self.status.setText("محتوای اسکن‌شده در ویرایشگر QR بارگذاری شد" if self._language == "fa" else "Scanned content loaded into the QR editor")
 
     def closeEvent(self, e):
         self._save_settings()
