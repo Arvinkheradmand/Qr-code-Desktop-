@@ -8,6 +8,7 @@ import threading
 import queue
 from pathlib import Path
 import warnings
+import sys
 
 import cv2
 import numpy as np
@@ -454,6 +455,45 @@ class CropPreview(QWidget):
         return Image.fromarray(array[:, :, :3][:, :, ::-1].copy(), "RGB")
 
 
+class CameraProbeWorker(QThread):
+    """Enumerates available camera indices without blocking the GUI thread."""
+    devices_found = pyqtSignal(list)
+
+    def run(self):
+        backend = cv2.CAP_DSHOW if sys.platform.startswith("win") else cv2.CAP_ANY
+        devices = []
+        for index in range(6):
+            capture = cv2.VideoCapture(index, backend)
+            try:
+                if capture.isOpened():
+                    devices.append((f"Camera {index + 1}", index))
+            finally:
+                capture.release()
+        self.devices_found.emit(devices)
+
+
+SCANNER_TRANSLATIONS = {
+    "QR Scanner": "اسکنر کد QR", "← Back to generator": "← بازگشت به سازنده",
+    "Copy result": "کپی نتیجه", "Use in QR generator": "استفاده در سازنده QR",
+    "Scanned QR content appears here": "محتوای کد QR اسکن‌شده اینجا نمایش داده می‌شود",
+    "Device": "دوربین", "Start camera": "شروع دوربین", "Stop camera": "توقف دوربین",
+    "Camera preview": "پیش‌نمایش دوربین", "Camera stopped": "دوربین متوقف است",
+    "Live camera": "دوربین زنده", "Images and documents": "تصاویر و اسناد",
+    "Open image / PDF / Office file": "بازکردن تصویر / PDF / سند آفیس",
+    "Page": "صفحه", "Scan selected area / whole page": "اسکن ناحیهٔ انتخاب‌شده / کل صفحه",
+    "PNG, JPG, BMP, GIF, WebP, TIFF, SVG, PDF and Office": "PNG، JPG، BMP، GIF، WebP، TIFF، SVG، PDF و اسناد آفیس",
+    "Refresh cameras": "بازخوانی دوربین‌ها", "Searching cameras…": "در حال جست‌وجوی دوربین‌ها…",
+    "No cameras found": "دوربینی پیدا نشد", "Starting camera…": "در حال راه‌اندازی دوربین…",
+    "QR detected": "کد QR شناسایی شد", "Loading document in background…": "در حال بارگذاری سند در پس‌زمینه…",
+    "Scanning image in background…": "در حال اسکن تصویر در پس‌زمینه…",
+    "Could not load document": "بارگذاری سند ممکن نشد",
+    "Could not render selected page": "نمایش صفحهٔ انتخاب‌شده ممکن نشد",
+    "No QR found. Try a tighter crop or another page.": "کدی پیدا نشد؛ محدودهٔ دقیق‌تری انتخاب کنید یا صفحهٔ دیگری را امتحان کنید.",
+    "Scan failed": "اسکن ناموفق بود", "No file": "فایلی وجود ندارد",
+    "Open a file first.": "ابتدا یک فایل باز کنید.",
+}
+
+
 class ScannerPanel(QWidget):
     decoded = pyqtSignal(str)
     back_requested = pyqtSignal()
@@ -466,6 +506,8 @@ class ScannerPanel(QWidget):
         self.loader = None
         self.page_loader = None
         self.scan_worker = None
+        self.camera_probe = None
+        self._language = "en"
         self.pages = []
         self.document_path = ""
         self.temp_dir_path = ""
@@ -506,19 +548,80 @@ class ScannerPanel(QWidget):
         actions.addStretch(1)
         footer.addLayout(actions)
         root.addLayout(footer)
+        self.set_language("en")
+        self.refresh_cameras()
+
+    def _tr(self, value):
+        return SCANNER_TRANSLATIONS.get(value, value) if self._language == "fa" else value
+
+    def set_language(self, language):
+        self._language = "fa" if language == "fa" else "en"
+        self.setLayoutDirection(Qt.LayoutDirection.RightToLeft if self._language == "fa" else Qt.LayoutDirection.LeftToRight)
+        for widget in self.findChildren(QLabel) + self.findChildren(QPushButton):
+            original = widget.property("_clay_original_text")
+            if original is None:
+                original = widget.text()
+                widget.setProperty("_clay_original_text", original)
+            widget.setText(self._tr(original))
+        for widget in self.findChildren(QTextEdit):
+            original = widget.property("_clay_original_placeholder")
+            if original is None:
+                original = widget.placeholderText()
+                widget.setProperty("_clay_original_placeholder", original)
+            widget.setPlaceholderText(self._tr(original))
+        for tabs in self.findChildren(QTabWidget):
+            for index in range(tabs.count()):
+                key = f"_clay_tab_{index}"
+                original = tabs.property(key)
+                if original is None:
+                    original = tabs.tabText(index)
+                    tabs.setProperty(key, original)
+                tabs.setTabText(index, self._tr(original))
+
+    def refresh_cameras(self):
+        if self.camera_probe is not None and self.camera_probe.isRunning():
+            return
+        self.camera_refresh_btn.setEnabled(False)
+        self.camera_status.setText(self._tr("Searching cameras…"))
+        self.camera_probe = CameraProbeWorker(self)
+        self.camera_probe.devices_found.connect(self._cameras_found)
+        self.camera_probe.finished.connect(self._camera_probe_finished)
+        self.camera_probe.start()
+
+    def _cameras_found(self, devices):
+        previous = self.camera_combo.currentData()
+        self.camera_combo.blockSignals(True)
+        self.camera_combo.clear()
+        for label, index in devices:
+            self.camera_combo.addItem(label, index)
+        if not devices:
+            self.camera_combo.addItem(self._tr("No cameras found"), -1)
+        if previous is not None:
+            restored = self.camera_combo.findData(previous)
+            if restored >= 0:
+                self.camera_combo.setCurrentIndex(restored)
+        self.camera_combo.blockSignals(False)
+        self.camera_status.setText(self._tr("Camera stopped") if devices else self._tr("No cameras found"))
+
+    def _camera_probe_finished(self):
+        self.camera_refresh_btn.setEnabled(True)
+        if self.camera_probe is not None:
+            self.camera_probe.deleteLater()
+            self.camera_probe = None
 
     def _build_camera(self):
         page = QWidget()
         layout = QVBoxLayout(page)
         row = QHBoxLayout()
         self.camera_combo = QComboBox()
-        # Do not probe multiple camera devices synchronously during page creation.
-        for index in range(4):
-            self.camera_combo.addItem(f"Camera {index + 1}", index)
+        self.camera_combo.addItem("Searching cameras…", -1)
+        self.camera_refresh_btn = QPushButton("Refresh cameras")
+        self.camera_refresh_btn.clicked.connect(self.refresh_cameras)
         self.camera_btn = QPushButton("Start camera")
         self.camera_btn.clicked.connect(self.toggle_camera)
         row.addWidget(QLabel("Device"))
         row.addWidget(self.camera_combo, 1)
+        row.addWidget(self.camera_refresh_btn)
         row.addWidget(self.camera_btn)
         layout.addLayout(row)
         self.camera_view = QLabel("Camera preview")
@@ -564,19 +667,25 @@ class ScannerPanel(QWidget):
         if self.worker is not None:
             self.stop_camera()
             return
+        camera_index = self.camera_combo.currentData()
+        if camera_index is None or int(camera_index) < 0:
+            self.refresh_cameras()
+            return
+        self.camera_combo.setEnabled(False)
+        self.camera_refresh_btn.setEnabled(False)
         self.decode_queue = queue.Queue(maxsize=1)
         self.decode_worker = LiveDecodeWorker(self.decode_queue, self)
         self.decode_worker.decoded.connect(self._camera_decoded)
         self.decode_worker.start()
 
         self.worker = CameraWorker(
-            int(self.camera_combo.currentData()), self.decode_queue, self
+            int(camera_index), self.decode_queue, self
         )
         self.worker.frame_ready.connect(self._show_frame)
         self.worker.failed.connect(self._camera_failed)
         self.worker.stopped.connect(self._camera_stopped)
-        self.camera_btn.setText("Stop camera")
-        self.camera_status.setText("Starting camera…")
+        self.camera_btn.setText(self._tr("Stop camera"))
+        self.camera_status.setText(self._tr("Starting camera…"))
         self.worker.start()
 
     def _show_frame(self, image):
@@ -590,18 +699,18 @@ class ScannerPanel(QWidget):
 
     def _camera_decoded(self, value):
         self.result.setPlainText(value)
-        self.camera_status.setText("QR detected")
+        self.camera_status.setText(self._tr("QR detected"))
 
     def _camera_failed(self, message):
         self.camera_status.setText(message)
         self.stop_camera()
 
     def _camera_stopped(self):
-        self.camera_btn.setText("Start camera")
-        if self.worker is None or not self.worker.isRunning():
-            self.camera_btn.setText("Start camera")
-        if self.camera_status.text() == "Starting camera…":
-            self.camera_status.setText("Camera stopped")
+        self.camera_btn.setText(self._tr("Start camera"))
+        self.camera_combo.setEnabled(True)
+        self.camera_refresh_btn.setEnabled(True)
+        if self.camera_status.text() == self._tr("Starting camera…"):
+            self.camera_status.setText(self._tr("Camera stopped"))
 
     def stop_camera(self):
         worker = self.worker
@@ -617,9 +726,11 @@ class ScannerPanel(QWidget):
             decoder.deleteLater()
             self.decode_worker = None
         self.decode_queue = None
-        self.camera_btn.setText("Start camera")
-        if self.camera_status.text() != "QR detected":
-            self.camera_status.setText("Camera stopped")
+        self.camera_btn.setText(self._tr("Start camera"))
+        self.camera_combo.setEnabled(True)
+        self.camera_refresh_btn.setEnabled(True)
+        if self.camera_status.text() != self._tr("QR detected"):
+            self.camera_status.setText(self._tr("Camera stopped"))
 
     def open_file(self):
         path, _ = QFileDialog.getOpenFileName(
@@ -632,7 +743,7 @@ class ScannerPanel(QWidget):
         if self.loader is not None and self.loader.isRunning():
             return
         self.open_btn.setEnabled(False)
-        self.file_status.setText("Loading document in background…")
+        self.file_status.setText(self._tr("Loading document in background…"))
         self.loader = DocumentLoadWorker(path, self)
         self.loader.loaded.connect(self._document_loaded)
         self.loader.failed.connect(self._document_failed)
@@ -709,7 +820,7 @@ class ScannerPanel(QWidget):
         if image is None:
             QMessageBox.information(self, "No file", "Open a file first.")
             return
-        self.file_status.setText("Scanning image in background…")
+        self.file_status.setText(self._tr("Scanning image in background…"))
         self.scan_worker = ImageScanWorker(image, self)
         self.scan_worker.finished_scan.connect(self._scan_finished)
         self.scan_worker.failed.connect(self._scan_failed)
@@ -721,7 +832,7 @@ class ScannerPanel(QWidget):
             self.result.setPlainText("\n\n".join(values))
             self.file_status.setText(f"Found {len(values)} QR code(s).")
         else:
-            self.file_status.setText("No QR found. Try a tighter crop or another page.")
+            self.file_status.setText(self._tr("No QR found. Try a tighter crop or another page."))
 
     def _scan_failed(self, message):
         self.file_status.setText("Scan failed")
@@ -746,6 +857,9 @@ class ScannerPanel(QWidget):
 
     def shutdown(self):
         self.stop_camera()
+        if self.camera_probe is not None and self.camera_probe.isRunning():
+            self.camera_probe.requestInterruption()
+            self.camera_probe.wait()
         for worker in (self.loader, self.page_loader, self.scan_worker):
             if worker is not None and worker.isRunning():
                 worker.requestInterruption()
