@@ -1,4 +1,4 @@
-# Version 1.3.0: Python-only source, resource-safe SVG parsing and final regression suite.
+# Version 1.3.0: Bundled Vazirmatn, localized claymorphism scanner and camera discovery.
 name: Clay QR Studio · Stable optimized Python desktop builds
 on:
   workflow_dispatch:
