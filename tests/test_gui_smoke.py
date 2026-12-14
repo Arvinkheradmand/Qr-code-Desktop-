@@ -70,3 +70,21 @@ def test_scanner_translates_controls_and_camera_selector():
     assert panel.camera_btn.text() == "Start camera"
     window.close()
     app.processEvents()
+
+
+def test_vazirmatn_font_family_is_bundled():
+    from pathlib import Path
+    root = Path(__file__).parents[1] / "assets" / "fonts"
+    for filename in ("Vazirmatn-Regular.ttf", "Vazirmatn-SemiBold.ttf", "Vazirmatn-Bold.ttf", "OFL-Vazirmatn.txt"):
+        asset = root / filename
+        assert asset.is_file()
+        assert asset.stat().st_size > 100_000 if filename.endswith(".ttf") else asset.stat().st_size > 1000
+
+
+def test_header_brand_logo_is_rendered():
+    app=QApplication.instance() or QApplication([])
+    window=QRStudio()
+    assert window.app_logo.pixmap() is not None
+    assert not window.app_logo.pixmap().isNull()
+    window.close()
+    app.processEvents()
