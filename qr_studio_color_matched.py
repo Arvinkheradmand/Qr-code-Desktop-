@@ -41,7 +41,7 @@ from PyQt6.QtCore import (
 )
 from PyQt6.QtGui import (
     QColor, QPainter, QLinearGradient, QRadialGradient, QPixmap, QImage,
-    QFont, QPen, QPainterPath, QPalette, QKeySequence, QShortcut,
+    QFont, QPen, QPainterPath, QPalette, QKeySequence, QShortcut, QIcon,
     QGuiApplication, QFontDatabase,
 )
 from PyQt6.QtSvg import QSvgRenderer
@@ -1566,6 +1566,9 @@ class QRStudio(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle(f"{APP_NAME} — Modern QR Code Generator")
+        app_icon_path = os.path.join(os.path.dirname(__file__), "assets", "clay-qr-studio.svg")
+        if os.path.isfile(app_icon_path):
+            self.setWindowIcon(QIcon(app_icon_path))
         self.setMinimumSize(340, 300)
         self.resize(1180, 760)
 
@@ -1622,7 +1625,8 @@ class QRStudio(QMainWindow):
         hl = QHBoxLayout(self.header)
         hl.setContentsMargins(14, 4, 14, 0)
         hl.setSpacing(10)
-        logo_label = QLabel()
+        self.app_logo = QLabel()
+        logo_label = self.app_logo
         logo_label.setFixedSize(42, 42)
         logo_pixmap = QPixmap(42, 42)
         logo_pixmap.fill(Qt.GlobalColor.transparent)
