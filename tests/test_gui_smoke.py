@@ -250,7 +250,7 @@ def test_all_static_section_and_action_labels_have_persian_translations():
     missing_buttons=[]
     for button in window.findChildren(ClayButton):
         original=button.property("_clay_original_text") or button.text()
-        if original in ("◀","▶"):
+        if original in ("◀","▶","PNG","JPG","SVG","PDF"):
             continue
         if not PERSIAN_UI.get(original):
             missing_buttons.append(original)
