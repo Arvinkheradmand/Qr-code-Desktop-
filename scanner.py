@@ -781,14 +781,14 @@ class ScannerPanel(QWidget):
             self.camera_status.setText(self._tr("Camera stopped"))
 
     def open_file(self):
-        path, _ = QFileDialog.getOpenFileName(
-            self, self._tr("Open file"), "",
-            ("فایل‌های پشتیبانی‌شده (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.tif *.tiff "
-             "*.svg *.pdf *.doc *.docx *.odt *.rtf *.ppt *.pptx *.odp *.xls *.xlsx *.ods)"
-             if self._language == "fa" else
-             "Supported (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.tif *.tiff "
-             "*.svg *.pdf *.doc *.docx *.odt *.rtf *.ppt *.pptx *.odp *.xls *.xlsx *.ods)"),
+        file_filter = (
+            "فایل‌های پشتیبانی‌شده (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.tif *.tiff *.svg *.pdf *.doc *.docx *.odt *.rtf *.ppt *.pptx *.odp *.xls *.xlsx *.ods)"
+            if self._language == "fa" else
+            "Supported files (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.tif *.tiff *.svg *.pdf *.doc *.docx *.odt *.rtf *.ppt *.pptx *.odp *.xls *.xlsx *.ods)"
         )
+        path, _ = QFileDialog.getOpenFileName(
+            self, self._tr("Open file"), "", file_filter,
+            options=QFileDialog.Option.DontUseNativeDialog)
         if not path:
             return
         if self.loader is not None and self.loader.isRunning():
