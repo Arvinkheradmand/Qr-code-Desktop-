@@ -225,6 +225,7 @@ PERSIAN_UI = {
     "Save QR code": "ذخیرهٔ کد QR",
     "Export complete": "خروجی با موفقیت آماده شد",
     "Select output folder": "انتخاب پوشهٔ خروجی",
+    "Supported files": "فایل‌های پشتیبانی‌شده",
     "URL": "نشانی اینترنتی",
     "Subject": "موضوع",
     "Message": "پیام",
@@ -2438,7 +2439,10 @@ class QRStudio(QMainWindow):
 
     def _choose_custom_svg(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "Choose or replace a center logo", "", "SVG files (*.svg)"
+            self,
+            PERSIAN_UI.get("Choose or replace a center logo", "Choose or replace a center logo") if self._language == "fa" else "Choose or replace a center logo",
+            "",
+            PERSIAN_UI.get("SVG files (*.svg)", "SVG files (*.svg)") if self._language == "fa" else "SVG files (*.svg)",
         )
         if not path:
             if not self.custom_logo_svg:
@@ -2470,7 +2474,7 @@ class QRStudio(QMainWindow):
             self.logo_combo.blockSignals(False)
             self._schedule()
         except Exception as exc:
-            QMessageBox.warning(self, "Custom logo rejected", str(exc))
+            QMessageBox.warning(self, PERSIAN_UI.get("Custom logo rejected", "Custom logo rejected") if self._language == "fa" else "Custom logo rejected", str(exc))
             if not self.custom_logo_svg:
                 self.logo_combo.blockSignals(True)
                 self.logo_combo.setCurrentText("None")
