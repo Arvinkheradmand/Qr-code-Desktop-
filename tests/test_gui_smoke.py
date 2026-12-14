@@ -1,5 +1,5 @@
 from PyQt6.QtWidgets import QApplication
-from qr_studio_color_matched import QRStudio, SectionLabel
+from qr_studio_color_matched import QRStudio, SectionLabel, SectionLabel
 
 def test_main_window_starts_and_closes():
     app=QApplication.instance() or QApplication([])
@@ -98,6 +98,33 @@ def test_section_labels_are_translated_without_english_uppercase():
     assert labels.get("Center logo") == "لوگوی مرکزی"
     assert labels.get("Export") == "خروجی"
     assert all(not value.isupper() for value in labels.values())
+    window._apply_language("en")
+    labels={w.canonical_text:w.text() for w in window.findChildren(SectionLabel)}
+    assert labels["Center logo"] == "CENTER LOGO"
+    window.close()
+    app.processEvents()
+
+
+def test_language_selector_has_visible_selected_text_and_styled_popup():
+    app=QApplication.instance() or QApplication([])
+    window=QRStudio()
+    combo=window.language_combo
+    assert combo.minimumWidth() >= 120
+    assert combo.objectName() == "languageSelector"
+    assert combo.itemText(combo.currentIndex()) in ("فارسی", "English")
+    assert combo.view().autoFillBackground()
+    assert "#edfaff" in combo.view().styleSheet()
+    window.close()
+    app.processEvents()
+
+
+def test_section_labels_are_translated_without_english_uppercase():
+    app=QApplication.instance() or QApplication([])
+    window=QRStudio()
+    window._apply_language("fa")
+    labels={w.canonical_text:w.text() for w in window.findChildren(SectionLabel)}
+    assert labels.get("Center logo") == "لوگوی مرکزی"
+    assert labels.get("Export") == "خروجی"
     window._apply_language("en")
     labels={w.canonical_text:w.text() for w in window.findChildren(SectionLabel)}
     assert labels["Center logo"] == "CENTER LOGO"
