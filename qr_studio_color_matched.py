@@ -400,6 +400,20 @@ PERSIAN_UI = {
     "Choose a folder": "انتخاب پوشه",
     "Choose image": "انتخاب تصویر",
     "Choose video": "انتخاب ویدئو",
+    "Your QR code will appear here": "کد QR شما اینجا نمایش داده می‌شود",
+    "QR image copied to clipboard": "تصویر QR در کلیپ‌بورد کپی شد",
+    "Exported to": "خروجی ذخیره شد در",
+    "PDF export canceled; partial file saved to": "خروجی PDF لغو شد؛ فایل ناقص ذخیره شد در",
+    "Exported files": "فایل‌ها خروجی گرفته شدند",
+    "characters": "نویسه",
+    "modules": "ماژول",
+    "Version": "نسخه",
+    "high error correction": "تصحیح خطای بالا",
+    "low contrast — may not scan": "کنتراست پایین است؛ ممکن است اسکن نشود",
+    "inverted colors — some scanners can't read these": "رنگ‌ها معکوس هستند؛ بعضی اسکنرها ممکن است آن را نخوانند",
+    "Scanned content loaded into the QR editor": "محتوای اسکن‌شده در ویرایشگر QR بارگذاری شد",
+    "Delete selected history items?": "موارد انتخاب‌شده از تاریخچه حذف شوند؟",
+    "Delete all history items? This cannot be undone.": "همهٔ موارد تاریخچه حذف شوند؟ این کار برگشت‌پذیر نیست.",
 }
 
 
@@ -1478,7 +1492,7 @@ class QRCanvas(QWidget):
             p.setFont(app_font(10))
             p.drawText(plate.adjusted(16, 0, -16, 0),
                        Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap,
-                       "Your QR code will appear here")
+                       ("کد QR شما اینجا نمایش داده می‌شود" if getattr(self.window(), "_language", "en") == "fa" else "Your QR code will appear here"))
             return
 
         inset = side * .07
@@ -2357,7 +2371,7 @@ class QRStudio(QMainWindow):
         payload = self._get_payload()
         if not payload:
             self._job_id += 1               # drop any in-flight render
-            self._reset_preview("Waiting for input…")
+            self._reset_preview("در انتظار ورود محتوا…" if self._language == "fa" else "Waiting for input…")
             return
         ec = ERROR_LEVELS[self.error_combo.currentText()]
         if self._selected_logo() != "None":
@@ -2372,7 +2386,7 @@ class QRStudio(QMainWindow):
                 chunks, note = [payload], ""
         except (ValueError, UnicodeError) as exc:
             self._job_id += 1
-            self._reset_preview(str(exc))
+            self._reset_preview("محتوای واردشده معتبر نیست." if self._language == "fa" else "The entered content is invalid.")
             return
         self.chunks, self.ec_used, self.plan_note = chunks, ec, note
         self.chunk_index = max(0, min(self.chunk_index, len(chunks) - 1))
@@ -2403,18 +2417,18 @@ class QRStudio(QMainWindow):
         self.canvas.set_pixmap(self.current_pixmap)
         self._last_info = info
         self._remember_payload(self.chunks[self.chunk_index])
-        parts = [f"✓ Version {info['version']} · {info['modules']}×{info['modules']} modules"]
+        parts = [((f"✓ نسخهٔ {info['version']} · {info['modules']}×{info['modules']} ماژول") if self._language == "fa" else f"✓ Version {info['version']} · {info['modules']}×{info['modules']} modules")]
         if self._chars:
-            parts.append(f"{self._chars:,} characters")
+            parts.append((f"{self._chars:,} نویسه" if self._language == "fa" else f"{self._chars:,} characters"))
         if self.plan_note:
             parts.append(self.plan_note)
         if self._selected_logo() != "None":
-            parts.append(f"{self._selected_logo()} logo · high error correction")
+            parts.append((f"لوگوی {self._selected_logo()} · تصحیح خطای بالا" if self._language == "fa" else f"{self._selected_logo()} logo · high error correction"))
         ratio = contrast_ratio(self.fg, self.bg)
         if ratio < 3:
-            parts.append("⚠ low contrast — may not scan")
+            parts.append("⚠ کنتراست پایین است؛ ممکن است اسکن نشود" if self._language == "fa" else "⚠ low contrast — may not scan")
         elif luminance(self.fg) > luminance(self.bg):
-            parts.append("⚠ inverted colors — some scanners can't read these")
+            parts.append("⚠ رنگ‌ها معکوس هستند؛ بعضی اسکنرها ممکن است آن را نخوانند" if self._language == "fa" else "⚠ inverted colors — some scanners can't read these")
         self.status.setText("   ·   ".join(parts))
 
     def _on_render_failed(self, job_id, msg):
@@ -2422,13 +2436,13 @@ class QRStudio(QMainWindow):
             return
         self.canvas.clear()
         self.current_pixmap = None
-        self.status.setText(f"⚠ {msg}")
+        self.status.setText("⚠ ساخت کد QR ناموفق بود." if self._language == "fa" else f"⚠ {msg}")
 
     # ------------------------------------------------------ pager
     def _update_pager(self):
         n = len(self.chunks)
         self.pager.setVisible(n > 1)
-        self.page_label.setText(f"QR {self.chunk_index + 1} of {n}")
+        self.page_label.setText((f"QR {self.chunk_index + 1} از {n}" if self._language == "fa" else f"QR {self.chunk_index + 1} of {n}"))
         self.prev_btn.setEnabled(self.chunk_index > 0)
         self.next_btn.setEnabled(self.chunk_index < n - 1)
         self._relayout_soon()
@@ -2445,7 +2459,7 @@ class QRStudio(QMainWindow):
             show_ui_message(self, self._language, QMessageBox.Icon.Information, "Nothing to copy", "Enter some content first.")
             return
         QApplication.clipboard().setPixmap(self.current_pixmap)
-        self.status.setText("✓ QR image copied to clipboard")
+        self.status.setText("✓ تصویر QR در کلیپ‌بورد کپی شد" if self._language == "fa" else "✓ QR image copied to clipboard")
 
     def _save_one(self, fmt, payload, path):
         style = self.module_combo.currentText()
@@ -2520,9 +2534,9 @@ class QRStudio(QMainWindow):
                     completed = self._save_pdf(path, dlg)
                     if completed:
                         dlg.setValue(n)
-                        self.status.setText(f"✓ Exported to {os.path.basename(path)}")
+                        self.status.setText((f"✓ خروجی ذخیره شد در {os.path.basename(path)}" if self._language == "fa" else f"✓ Exported to {os.path.basename(path)}"))
                     else:
-                        self.status.setText(f"PDF export canceled; partial file saved to {os.path.basename(path)}")
+                        self.status.setText((f"خروجی PDF لغو شد؛ فایل ناقص ذخیره شد در {os.path.basename(path)}" if self._language == "fa" else f"PDF export canceled; partial file saved to {os.path.basename(path)}"))
                 else:
                     QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
                     try:
@@ -2552,7 +2566,7 @@ class QRStudio(QMainWindow):
                                    os.path.join(folder, f"qrcode_{stamp}_{i + 1:0{width}d}.{ext}"))
                     done += 1
                 dlg.setValue(n)
-                self.status.setText(f"✓ Exported {done} files to {folder}")
+                self.status.setText((f"✓ {done} فایل در {folder} ذخیره شد" if self._language == "fa" else f"✓ Exported {done} files to {folder}"))
         except Exception as e:                       # noqa: BLE001
             QApplication.restoreOverrideCursor()
             show_ui_message(self, self._language, QMessageBox.Icon.Critical, "Export failed", "An unexpected error occurred.")
