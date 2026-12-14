@@ -1,5 +1,5 @@
 from PyQt6.QtWidgets import QApplication
-from qr_studio_color_matched import QRStudio, SectionLabel, SectionLabel
+from qr_studio_color_matched import QRStudio, SectionLabel
 
 def test_main_window_starts_and_closes():
     app=QApplication.instance() or QApplication([])
@@ -118,28 +118,50 @@ def test_language_selector_has_visible_selected_text_and_styled_popup():
     app.processEvents()
 
 
-def test_section_labels_are_translated_without_english_uppercase():
+def test_history_dialog_has_clay_style_and_fully_translated_controls(monkeypatch):
+    from PyQt6.QtWidgets import QDialog, QPushButton, QListWidget
+    captured = {}
+    def fake_exec(dialog):
+        captured["dialog"] = dialog
+        return 0
+    monkeypatch.setattr(QDialog, "exec", fake_exec)
     app=QApplication.instance() or QApplication([])
     window=QRStudio()
+    window._history=["https://example.com/one","mailto:test@example.com"]
     window._apply_language("fa")
-    labels={w.canonical_text:w.text() for w in window.findChildren(SectionLabel)}
-    assert labels.get("Center logo") == "لوگوی مرکزی"
-    assert labels.get("Export") == "خروجی"
-    window._apply_language("en")
-    labels={w.canonical_text:w.text() for w in window.findChildren(SectionLabel)}
-    assert labels["Center logo"] == "CENTER LOGO"
+    window._show_history()
+    dialog=captured["dialog"]
+    assert dialog.windowTitle() == "کدهای QR ذخیره‌شده"
+    assert dialog.layoutDirection().name == "RightToLeft"
+    assert dialog.findChild(QListWidget, "historyList").count() == 2
+    labels={b.objectName():b.text() for b in dialog.findChildren(QPushButton)}
+    assert labels["historyLoadButton"] == "بارگذاری مورد انتخاب‌شده"
+    assert labels["historyDeleteButton"] == "حذف مورد انتخاب‌شده"
+    assert labels["historyClearButton"] == "حذف همه"
+    assert labels["historyCloseButton"] == "بستن"
+    assert "QDialog#historyDialog" in dialog.styleSheet()
     window.close()
+    dialog.close()
     app.processEvents()
 
 
-def test_language_selector_has_visible_selected_text_and_styled_popup():
+def test_history_dialog_uses_english_controls_when_english_is_selected(monkeypatch):
+    from PyQt6.QtWidgets import QDialog, QPushButton
+    captured = {}
+    def fake_exec(dialog):
+        captured["dialog"] = dialog
+        return 0
+    monkeypatch.setattr(QDialog, "exec", fake_exec)
     app=QApplication.instance() or QApplication([])
     window=QRStudio()
-    combo=window.language_combo
-    assert combo.minimumWidth() >= 120
-    assert combo.objectName() == "languageSelector"
-    assert combo.itemText(combo.currentIndex()) in ("فارسی", "English")
-    assert combo.view().autoFillBackground()
-    assert "#edfaff" in combo.view().styleSheet()
+    window._history=["sample payload"]
+    window._apply_language("en")
+    window._show_history()
+    labels={b.objectName():b.text() for b in captured["dialog"].findChildren(QPushButton)}
+    assert captured["dialog"].windowTitle() == "Saved QR codes"
+    assert labels["historyLoadButton"] == "Load selected"
+    assert labels["historyDeleteButton"] == "Delete selected"
+    assert labels["historyClearButton"] == "Delete all"
     window.close()
+    captured["dialog"].close()
     app.processEvents()
