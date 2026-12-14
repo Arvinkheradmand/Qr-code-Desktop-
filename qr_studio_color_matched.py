@@ -280,6 +280,64 @@ PERSIAN_UI = {
     "Could not render selected page": "نمایش صفحهٔ انتخاب‌شده ممکن نشد",
     "No QR found. Try a tighter crop or another page.": "کدی پیدا نشد؛ محدودهٔ دقیق‌تری انتخاب کنید یا صفحهٔ دیگری را امتحان کنید.",
     "QR detected": "کد QR شناسایی شد",
+    "Center logo": "لوگوی مرکزی",
+    "Logo size": "اندازهٔ لوگو",
+    "Export resolution": "وضوح خروجی",
+    "PNG compression": "فشرده‌سازی PNG",
+    "JPG quality": "کیفیت JPG",
+    "Modules": "ماژول‌ها",
+    "Background": "پس‌زمینه",
+    "Export": "خروجی",
+    "Ready": "آماده",
+    "Waiting for input…": "در انتظار ورود محتوا…",
+    "No file selected": "فایلی انتخاب نشده است",
+    "Sharing method": "روش اشتراک‌گذاری",
+    "Create link & QR": "ساخت پیوند و QR",
+    "Image file": "فایل تصویر",
+    "Video file": "فایل ویدئو",
+    "Beautiful, fully customizable QR codes — text, links, images and video": "ساخت کد QR با قابلیت شخصی‌سازی کامل برای متن، پیوند، تصویر و ویدئو",
+    "Modern QR Code Generator": "سازندهٔ مدرن کد QR",
+    "Choose image…": "انتخاب تصویر…",
+    "Choose video…": "انتخاب ویدئو…",
+    "module color": "رنگ ماژول",
+    "background color": "رنگ پس‌زمینه",
+    "Language": "زبان",
+    "Email address": "نشانی ایمیل",
+    "Phone number": "شمارهٔ تلفن",
+    "Password": "گذرواژه",
+    "Network name (SSID)": "نام شبکه (SSID)",
+    "Security": "نوع امنیت",
+    "Full name": "نام و نام خانوادگی",
+    "Organization": "سازمان",
+    "Website": "وب‌سایت",
+    "Latitude": "عرض جغرافیایی",
+    "Longitude": "طول جغرافیایی",
+    "Subject": "موضوع",
+    "Message": "پیام",
+    "Optional": "اختیاری",
+    "Text": "متن",
+    "URL": "نشانی اینترنتی",
+    "History": "تاریخچه",
+    "No generated QR codes have been saved yet.": "هنوز کد QR ساخته‌شده‌ای ذخیره نشده است.",
+    "Recent QR history": "تاریخچهٔ اخیر کدهای QR",
+    "Choose an item:": "یک مورد را انتخاب کنید:",
+    "Scanned content loaded into the QR editor": "محتوای اسکن‌شده در ویرایشگر QR بارگذاری شد",
+    "Export failed": "خروجی گرفتن ناموفق بود",
+    "Could not open file": "بازکردن فایل ممکن نشد",
+    "Invalid content": "محتوای نامعتبر",
+    "Export complete": "خروجی با موفقیت آماده شد",
+    "Select output folder": "انتخاب پوشهٔ خروجی",
+    "Supported files": "فایل‌های پشتیبانی‌شده",
+    "Local network  (private, same Wi-Fi)": "شبکهٔ محلی (خصوصی، وای‌فای مشترک)",
+    "Online upload  (public link)": "بارگذاری اینترنتی (پیوند عمومی)",
+    "Your PC serves the file directly. The phone must be on the same Wi-Fi and this app must stay open. If Windows asks about the firewall, allow Private networks.": "رایانهٔ شما فایل را مستقیماً ارائه می‌کند. تلفن باید به همان وای‌فای متصل باشد و برنامه باز بماند. اگر ویندوز دربارهٔ دیوارهٔ آتش پرسید، دسترسی شبکهٔ خصوصی را مجاز کنید.",
+    "Uploads the file to catbox.moe (third-party service, up to 200 MB). Anyone with the link can open it. Works from anywhere.": "فایل در سرویس catbox.moe بارگذاری می‌شود (سرویس شخص ثالث، حداکثر ۲۰۰ مگابایت). هرکس پیوند را داشته باشد می‌تواند آن را باز کند.",
+    "Choose image": "انتخاب تصویر",
+    "Choose video": "انتخاب ویدئو",
+    "Cancel": "انصراف",
+    "OK": "تأیید",
+    "Custom logo rejected": "لوگوی سفارشی پذیرفته نشد",
+    "Save QR code": "ذخیرهٔ کد QR",
 }
 
 
@@ -1196,7 +1254,9 @@ class PresetButton(QPushButton):
 
 class SectionLabel(QLabel):
     def __init__(self, text="", parent=None):
+        self.canonical_text = text
         super().__init__(text.upper(), parent)
+        self.setProperty("_clay_section_label", True)
         f = app_font(8.5, QFont.Weight.Bold)
         f.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 1.1)
         self.setFont(f)
@@ -1518,6 +1578,22 @@ def build_qss() -> str:
     QTabBar::tab:selected {{ background: #ffffff; color: {C.TEXT}; border-color: #c9c2f0; font-weight: 600; }}
     QTabBar::tab:hover {{ background: #f6f4ff; }}
     QComboBox:focus, QComboBox:on {{ {focus} }}
+    QComboBox#languageSelector {{
+        min-width: 132px; max-width: 132px; min-height: 40px;
+        padding: 6px 36px 6px 14px;
+        background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #e8faff, stop:1 #d7eff8);
+        color: #343052; border: 1px solid #c6e2eb; border-radius: 20px;
+        font-weight: 700;
+    }}
+    QComboBox#languageSelector QAbstractItemView {{
+        background-color: #edfaff; color: #343052;
+        border: 1px solid #c6e2eb; border-radius: 14px;
+        padding: 7px; outline: 0;
+        selection-background-color: #cceef2; selection-color: #252344;
+    }}
+    QComboBox#languageSelector QAbstractItemView::item {{
+        min-height: 30px; padding: 7px 12px; border-radius: 9px;
+    }}
     QComboBox::drop-down {{ border: none; width: 34px; }}
     QComboBox::down-arrow {{ image: none; width: 0px; height: 0px; }}
     QComboBox QAbstractItemView {{
@@ -1662,7 +1738,10 @@ class QRStudio(QMainWindow):
         self.language_combo = ClayCombo()
         self.language_combo.addItems(["فارسی", "English"])
         self.language_combo.setCurrentIndex(0 if self._language == "fa" else 1)
-        self.language_combo.setMaximumWidth(92)
+        self.language_combo.setObjectName("languageSelector")
+        self.language_combo.setMinimumWidth(132)
+        self.language_combo.setMaximumWidth(132)
+        self.language_combo.setToolTip("زبان رابط برنامه" if self._language == "fa" else "Application language")
         self.language_combo.currentIndexChanged.connect(
             lambda index: self._apply_language("fa" if index == 0 else "en")
         )
@@ -1882,6 +1961,10 @@ class QRStudio(QMainWindow):
             for combo in combos:
                 combo.blockSignals(False)
         for widget in self.findChildren(QLabel) + self.findChildren(QPushButton):
+            if isinstance(widget, SectionLabel):
+                original = widget.canonical_text
+                widget.setText(PERSIAN_UI.get(original, original) if self._language == "fa" else original.upper())
+                continue
             original = widget.property("_clay_original_text")
             if original is None:
                 original = widget.text()
