@@ -65,6 +65,7 @@ def test_scanner_translates_controls_and_camera_selector():
     assert panel.camera_btn.text() == "شروع دوربین"
     assert panel.camera_refresh_btn.text() == "بازخوانی دوربین‌ها"
     assert panel.tabs.tabText(0) == "دوربین زنده"
+    assert panel._tr("Camera 2") == "دوربین 2"
     panel.set_language("en")
     assert panel.camera_btn.text() == "Start camera"
     window.close()
