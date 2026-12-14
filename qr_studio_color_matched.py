@@ -392,8 +392,41 @@ PERSIAN_UI = {
     "The online host accepts files up to 200 MB.": "سرویس میزبان فایل‌هایی تا حداکثر ۲۰۰ مگابایت می‌پذیرد.",
     "Upload file?": "بارگذاری فایل؟",
     "Upload failed": "بارگذاری ناموفق بود",
+    "Look in": "مکان",
+    "File name": "نام فایل",
+    "File type": "نوع فایل",
+    "Open": "بازکردن",
+    "Save": "ذخیره",
+    "Choose a folder": "انتخاب پوشه",
+    "Choose image": "انتخاب تصویر",
+    "Choose video": "انتخاب ویدئو",
 }
 
+
+
+def localized_file_dialog(parent, language, title, directory="", file_filter="",
+                          mode="open"):
+    tr = lambda value: PERSIAN_UI.get(value, value) if language == "fa" else value
+    dialog = QFileDialog(parent, tr(title), directory, file_filter)
+    dialog.setOption(QFileDialog.Option.DontUseNativeDialog, True)
+    dialog.setLabelText(QFileDialog.DialogLabel.LookIn, tr("Look in"))
+    dialog.setLabelText(QFileDialog.DialogLabel.FileName, tr("File name"))
+    dialog.setLabelText(QFileDialog.DialogLabel.FileType, tr("File type"))
+    dialog.setLabelText(QFileDialog.DialogLabel.Accept,
+                        tr("Save") if mode == "save" else tr("Open"))
+    dialog.setLabelText(QFileDialog.DialogLabel.Reject, tr("Cancel"))
+    if mode == "save":
+        dialog.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)
+        dialog.setFileMode(QFileDialog.FileMode.AnyFile)
+    elif mode == "directory":
+        dialog.setFileMode(QFileDialog.FileMode.Directory)
+        dialog.setOption(QFileDialog.Option.ShowDirsOnly, True)
+    else:
+        dialog.setAcceptMode(QFileDialog.AcceptMode.AcceptOpen)
+        dialog.setFileMode(QFileDialog.FileMode.ExistingFile)
+    if dialog.exec() == QDialog.DialogCode.Accepted and dialog.selectedFiles():
+        return dialog.selectedFiles()[0], dialog.selectedNameFilter()
+    return "", ""
 
 def show_ui_message(parent, language, icon, title, message, question=False):
     tr = lambda value: PERSIAN_UI.get(value, value) if language == "fa" else value
@@ -2476,13 +2509,13 @@ class QRStudio(QMainWindow):
         ext = fmt.lower()
         try:
             if fmt == "PDF" or n == 1:
-                path, _ = QFileDialog.getSaveFileName(
-                    self, f"Export as {fmt}", f"qrcode_{stamp}.{ext}",
-                    f"{fmt} Files (*.{ext})")
+                path, _ = localized_file_dialog(
+                    self, self._language, f"Export as {fmt}", f"qrcode_{stamp}.{ext}",
+                    f"{fmt} Files (*.{ext})", mode="save")
                 if not path:
                     return
                 if fmt == "PDF" and n > 1:
-                    dlg = QProgressDialog("Building PDF…", "Cancel", 0, n, self)
+                    dlg = QProgressDialog("ساخت PDF…" if self._language == "fa" else "Building PDF…", "انصراف" if self._language == "fa" else "Cancel", 0, n, self)
                     dlg.setWindowModality(Qt.WindowModality.WindowModal)
                     dlg.setMinimumDuration(0)
                     completed = self._save_pdf(path, dlg)
@@ -2502,11 +2535,11 @@ class QRStudio(QMainWindow):
                         QApplication.restoreOverrideCursor()
                     self.status.setText(f"✓ Exported to {os.path.basename(path)}")
             else:
-                folder = QFileDialog.getExistingDirectory(
-                    self, f"Choose a folder for {n} {fmt} files")
+                folder, _ = localized_file_dialog(
+                    self, self._language, "Choose a folder", mode="directory")
                 if not folder:
                     return
-                dlg = QProgressDialog(f"Exporting {n} codes…", "Cancel", 0, n, self)
+                dlg = QProgressDialog((f"در حال خروجی گرفتن از {n} کد…" if self._language == "fa" else f"Exporting {n} codes…"), "انصراف" if self._language == "fa" else "Cancel", 0, n, self)
                 dlg.setWindowModality(Qt.WindowModality.WindowModal)
                 dlg.setMinimumDuration(0)
                 width = len(str(n))
@@ -2740,12 +2773,10 @@ class QRStudio(QMainWindow):
             self._schedule()
 
     def _choose_custom_svg(self):
-        path, _ = QFileDialog.getOpenFileName(
-            self,
-            PERSIAN_UI.get("Choose or replace a center logo", "Choose or replace a center logo") if self._language == "fa" else "Choose or replace a center logo",
-            "",
-            PERSIAN_UI.get("SVG files (*.svg)", "SVG files (*.svg)") if self._language == "fa" else "SVG files (*.svg)",
-        )
+        path, _ = localized_file_dialog(
+            self, self._language, "Choose or replace a center logo", "",
+            PERSIAN_UI.get("SVG files (*.svg)", "SVG files (*.svg)") if self._language == "fa" else "SVG files (*.svg"),
+            mode="open")
         if not path:
             if not self.custom_logo_svg:
                 self.logo_combo.blockSignals(True)
