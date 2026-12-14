@@ -199,3 +199,39 @@ def test_history_manager_deletes_selected_and_all_items(monkeypatch):
     window.close()
     dialog.close()
     app.processEvents()
+
+
+def test_layout_switches_to_stacked_for_half_screen_and_restores_wide_mode():
+    app=QApplication.instance() or QApplication([])
+    window=QRStudio()
+    window.resize(780, 820)
+    window._apply_layout()
+    assert window._mode == "stacked"
+    assert window.subtitle.isHidden()
+    assert window.language_combo.maximumWidth() <= 110
+    assert window.history_btn.maximumWidth() <= 70
+    assert window.scanner_btn.maximumWidth() <= 80
+    assert window.controls_scroll.minimumWidth() == 0
+    assert window.preview_panel.minimumWidth() == 0
+
+    window.resize(1280, 820)
+    window._apply_layout()
+    assert window._mode == "wide"
+    assert window.subtitle.isHidden() is False
+    assert window.language_combo.maximumWidth() == 132
+    window.close()
+    app.processEvents()
+
+
+def test_very_narrow_window_keeps_language_selection_visible_and_header_compact():
+    app=QApplication.instance() or QApplication([])
+    window=QRStudio()
+    window.resize(430, 760)
+    window._apply_layout()
+    assert window._mode == "stacked"
+    assert window.language_combo.isVisible()
+    assert window.language_combo.maximumWidth() == 88
+    assert window.language_label.isHidden()
+    assert window.title_box.isHidden()
+    window.close()
+    app.processEvents()
