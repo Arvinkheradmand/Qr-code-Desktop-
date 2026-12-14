@@ -1742,6 +1742,21 @@ class QRStudio(QMainWindow):
         self.language_combo.setMinimumWidth(132)
         self.language_combo.setMaximumWidth(132)
         self.language_combo.setToolTip("زبان رابط برنامه" if self._language == "fa" else "Application language")
+        language_view = self.language_combo.view()
+        language_view.setStyleSheet(
+            "QListView { background: #edfaff; color: #343052; "
+            "border: 1px solid #c6e2eb; border-radius: 14px; padding: 7px; outline: 0; }"
+            "QListView::item { min-height: 30px; padding: 7px 12px; border-radius: 9px; }"
+            "QListView::item:selected { background: #cceef2; color: #252344; }"
+        )
+        language_view.setAutoFillBackground(True)
+        language_palette = language_view.palette()
+        language_palette.setColor(QPalette.ColorRole.Base, QColor("#edfaff"))
+        language_palette.setColor(QPalette.ColorRole.Text, QColor("#343052"))
+        language_palette.setColor(QPalette.ColorRole.Highlight, QColor("#cceef2"))
+        language_palette.setColor(QPalette.ColorRole.HighlightedText, QColor("#252344"))
+        language_view.setPalette(language_palette)
+        language_view.viewport().setAutoFillBackground(True)
         self.language_combo.currentIndexChanged.connect(
             lambda index: self._apply_language("fa" if index == 0 else "en")
         )
