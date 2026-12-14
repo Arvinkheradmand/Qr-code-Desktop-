@@ -1468,6 +1468,7 @@ class MediaPicker(QWidget):
         super().__init__(parent)
         self.kind, self.server = kind, server
         self.path, self.link = "", ""
+        self._language = self._app_language()
         self._worker = None
 
         lay = QVBoxLayout(self)
@@ -1518,6 +1519,14 @@ class MediaPicker(QWidget):
         lay.addWidget(self.link_edit)
         self._mode_changed()
 
+    def _app_language(self):
+        parent = self.parentWidget()
+        while parent is not None:
+            if hasattr(parent, "_language"):
+                return parent._language
+            parent = parent.parentWidget()
+        return "en"
+
     def _mode_changed(self):
         if self.mode.currentIndex() == 0:
             self.hint.setText(
@@ -1567,18 +1576,18 @@ class MediaPicker(QWidget):
             try:
                 link = self.server.share(self.path)
             except OSError as e:
-                show_ui_message(self, self._language, QMessageBox.Icon.Critical, "Sharing failed", "An unexpected error occurred.")
+                show_ui_message(self, self._app_language(), QMessageBox.Icon.Critical, "Sharing failed", "An unexpected error occurred.")
                 return
             if link.startswith("http://127."):
-                show_ui_message(self, self._language, QMessageBox.Icon.Warning, "No network", "No local network address was found, so other devices won't be able to open this link.")
+                show_ui_message(self, self._app_language(), QMessageBox.Icon.Warning, "No network", "No local network address was found, so other devices won't be able to open this link.")
             self._set_link(link)
             return
 
         size = os.path.getsize(self.path)
         if size > UPLOAD_LIMIT:
-            show_ui_message(self, self._language, QMessageBox.Icon.Warning, "File too large", "The online host accepts files up to 200 MB.")
+            show_ui_message(self, self._app_language(), QMessageBox.Icon.Warning, "File too large", "The online host accepts files up to 200 MB.")
             return
-        if not show_ui_message(self, self._language, QMessageBox.Icon.Question, "Upload file?", "This uploads the file to catbox.moe. Anyone who has the link will be able to open it.\n\nContinue?", question=True):
+        if not show_ui_message(self, self._app_language(), QMessageBox.Icon.Question, "Upload file?", "This uploads the file to catbox.moe. Anyone who has the link will be able to open it.\n\nContinue?", question=True):
             return
         self.create_btn.setEnabled(False)
         self.progress.setValue(0)
@@ -1597,7 +1606,7 @@ class MediaPicker(QWidget):
     def _upload_failed(self, msg):
         self.progress.hide()
         self.create_btn.setEnabled(True)
-        show_ui_message(self, self._language, QMessageBox.Icon.Critical, "Upload failed", "An unexpected error occurred.")
+        show_ui_message(self, self._app_language(), QMessageBox.Icon.Critical, "Upload failed", "An unexpected error occurred.")
 
 
 # ============================================================
