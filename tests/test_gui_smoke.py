@@ -38,3 +38,34 @@ def test_scanner_opens_inside_main_window_without_a_dialog():
     assert window._stack.currentWidget() is window.page
     window.close()
     app.processEvents()
+
+
+def test_language_switch_never_opens_custom_logo_file_picker(monkeypatch):
+    from PyQt6.QtWidgets import QFileDialog
+    app=QApplication.instance() or QApplication([])
+    calls=[]
+    monkeypatch.setattr(QFileDialog, "getOpenFileName", lambda *a, **k: (calls.append(True) or "", ""))
+    window=QRStudio()
+    window.logo_combo.blockSignals(True)
+    window.logo_combo.setCurrentIndex(window.logo_combo.findText("SVG سفارشی"))
+    window.logo_combo.blockSignals(False)
+    window._apply_language("en")
+    window._apply_language("fa")
+    assert calls == []
+    window.close()
+    app.processEvents()
+
+
+def test_scanner_translates_controls_and_camera_selector():
+    app=QApplication.instance() or QApplication([])
+    window=QRStudio()
+    window._open_scanner()
+    panel=window.scanner_panel
+    panel.set_language("fa")
+    assert panel.camera_btn.text() == "شروع دوربین"
+    assert panel.camera_refresh_btn.text() == "بازخوانی دوربین‌ها"
+    assert panel.tabs.tabText(0) == "دوربین زنده"
+    panel.set_language("en")
+    assert panel.camera_btn.text() == "Start camera"
+    window.close()
+    app.processEvents()
