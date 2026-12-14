@@ -786,9 +786,8 @@ class ScannerPanel(QWidget):
             if self._language == "fa" else
             "Supported files (*.png *.jpg *.jpeg *.bmp *.gif *.webp *.tif *.tiff *.svg *.pdf *.doc *.docx *.odt *.rtf *.ppt *.pptx *.odp *.xls *.xlsx *.ods)"
         )
-        path, _ = QFileDialog.getOpenFileName(
-            self, self._tr("Open file"), "", file_filter,
-            options=QFileDialog.Option.DontUseNativeDialog)
+        from qr_studio_color_matched import localized_file_dialog
+        path, _ = localized_file_dialog(self, self._language, "Open file", "", file_filter, mode="open")
         if not path:
             return
         if self.loader is not None and self.loader.isRunning():
