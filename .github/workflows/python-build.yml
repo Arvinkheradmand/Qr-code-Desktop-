@@ -41,6 +41,13 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements-dev.txt
+      - name: Bundle Vazirmatn Persian font
+        shell: bash
+        run: |
+          mkdir -p assets/fonts
+          curl --fail --location --retry 3 "https://raw.githubusercontent.com/rastikerdar/vazirmatn/v33.003/fonts/ttf/Vazirmatn-Regular.ttf" --output assets/fonts/Vazirmatn-Regular.ttf
+          test -s assets/fonts/Vazirmatn-Regular.ttf
+          test "$(wc -c < assets/fonts/Vazirmatn-Regular.ttf)" -gt 100000
       - name: Compile Python sources
         run: python -m compileall -q qr_studio_color_matched.py scanner.py safe_files.py tests scripts
       - name: Run tests
